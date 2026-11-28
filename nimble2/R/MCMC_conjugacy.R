@@ -1150,7 +1150,7 @@ posteriorClass <- R6Class(
       neededContributionDims <<- inferContributionTermDimensions(prior)
     },
     inferContributionTermDimensions = function(prior) {
-      distToLookup <- if (dDistribution %in% distributions$namesVector) dDistribution else if (prior %in% distributions$namesVector) prior else stop("cannot locate prior or posterior distribution in conjugacy processing")
+      distToLookup <- if (dDistribution %in% nimbleModel:::distributions$namesVector) dDistribution else if (prior %in% nimbleModel:::distributions$namesVector) prior else stop("cannot locate prior or posterior distribution in conjugacy processing")
       targetNdim <- getDimension(distToLookup)
       # if posterior distribution is univariate, assume all contributions are scalar
       if (targetNdim == 0) {
@@ -1160,7 +1160,7 @@ posteriorClass <- R6Class(
       }
       # if posterior distribution is multivariate, attempt to infer contribution dimensionality from the *name* of each contribution term
       theDims <- list()
-      typeNamesAvailable <- getParamNames(distToLookup)
+      typeNamesAvailable <- nimbleModel:::getParamNames(distToLookup)
       for (contribName in neededContributionNames) {
         contribNameBase <- gsub("^contribution_", "", contribName)
         if (contribNameBase %in% typeNamesAvailable) {

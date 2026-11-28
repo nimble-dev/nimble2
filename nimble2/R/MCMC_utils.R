@@ -34,7 +34,7 @@ decide <- nFunction(
     if (logMetropolisRatio > 0) {
       return(TRUE)
     }
-    x <- runif(1, 0, 1) # Directly referencing as runif(1,0,1)[1] gives C++ compilation error that "nNumeric was not declared in this scope"
+    x <- runif(1, 0, 1)
     if (x[1] < exp(logMetropolisRatio)) {
       return(TRUE)
     }

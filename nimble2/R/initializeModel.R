@@ -2,55 +2,26 @@ initializeModel <- nimbleFunction(
   name = "initializeModel",
   setup = function(model, silent = FALSE) {
     RHSonlyVars <- model$getNodes(includeRHSonly = TRUE, RHSonlyOnly = TRUE)
-    # TODO: should we be importing all nimbleModel functions?
     RHSonlyVarsNames <- unlist(lapply(RHSonlyVars, \(x) x$toVarChars()))
-
-    determNodes <- model$getNodes(determOnly = TRUE)
-    determNodesNames <- unlist(lapply(determNodes, \(x) x$toNodeChars()))
-
-    dataNodes <- model$getNodes(dataOnly = TRUE)
-    dataNodesNames <- unlist(lapply(dataNodes, \(x) x$toNodeChars()))
-
-    stochNodes <- model$getNodes(stochOnly = TRUE, includeData = FALSE)
-    stochNodesNames <- unlist(lapply(stochNodes, \(x) x$toNodeChars()))
-
     nRHS <- length(RHSonlyVarsNames)
-    nDeterm <- length(determNodesNames)
-    nData <- length(dataNodesNames)
-    nStoch <- length(stochNodesNames)
 
-    # These need to be vectors for compilation and `|> setNimType(list(nDim = 1, type = "character"))` not working.
-    if (length(RHSonlyVarsNames) == 1) {
-      RHSonlyVarsNames <- c(RHSonlyVarsNames, "a")
-    }
-    if (length(determNodesNames) == 1) {
-      determNodesNames <- c(determNodesNames, "a")
-    }
-    if (length(dataNodesNames) == 1) {
-      dataNodesNames <- c(dataNodesNames, "a")
-    }
-    if (length(stochNodesNames) == 1) {
-      stochNodesNames <- c(stochNodesNames, "a")
-    }
+    nodes <- model$getNodes(nodesAsChars = TRUE, .sort = TRUE)
+    nNodes <- length(nodes)
 
-    # NULL node cases would prevent compilation.
-    dummyNode <- c(determNodes[[1]], dataNodes[[1]], stochNodes[[1]])
-    dummyNames <- rep("a", 2) #  "a" |> setNimType(list(nDim = 1, type = "character"))
+    stochNodes <- model$getNodes(stochOnly = TRUE, includeData = FALSE, nodesAsChars = TRUE)
+    determNodes <- model$getNodes(determOnly = TRUE, nodesAsChars = TRUE)
+
+    typeCode <- rep(2, nNodes) # dataNodes
+    typeCode[nodes %in% determNodes] <- 1
+    typeCode[nodes %in% stochNodes] <- 3
+
     if (nRHS == 0) {
-      RHSonlyVars <- dummyNode[1]
-      RHSonlyVarsNames <- dummyNames
+      RHSonlyVars <- nodes[1] # Placeholder: NULL node case would prevent compilation.
+      # Needs to be vectors for compilation and `|> setNimType(list(nDim = 1, type = "character"))` not working.
+      RHSonlyVarsNames <- rep("a", 2) #  "a" |> setNimType(list(nDim = 1, type = "character"))
     }
-    if (nDeterm == 0) {
-      determNodes <- dummyNode[1]
-      determNodesNames <- dummyNames
-    }
-    if (nData == 0) {
-      dataNodes <- dummyNode[1]
-      dataNodesNames <- dummyNames
-    }
-    if (nStoch == 0) {
-      stochNodes <- dummyNode[1]
-      stochNodesNames <- dummyNames
+    if (nRHS == 1) {
+      RHSonlyVarsNames <- c(RHSonlyVarsNames, "a")
     }
   },
   run = function() {
@@ -59,19 +30,17 @@ initializeModel <- nimbleFunction(
         check_rhs(i)
       }
     }
-    if (nDeterm > 0) {
-      for (i in 1:nDeterm) {
-        initialize_determ(i)
-      }
-    }
-    if (nData > 0) {
-      for (i in 1:nData) {
-        initialize_data(i)
-      }
-    }
-    if (nStoch > 0) {
-      for (i in 1:nStoch) {
-        initialize_stoch_nondata(i)
+    if (nNodes > 0) { # This should never not be the case.
+      for (i in 1:nNodes) {
+        if (typeCode[i] == 1) {
+          initialize_determ(i)
+        } else {
+          if (typeCode[i] == 2) {
+            initialize_data(i)
+          } else {
+            initialize_stoch_nondata(i)
+          }
+        }
       }
     }
   },
@@ -82,37 +51,37 @@ initializeModel <- nimbleFunction(
       }
     },
     initialize_determ = function(i = "integerScalar") {
-      model$calculate(determNodes[i])
-      if (any_na(values(model, determNodes[i], mode = "node"))) {
-        nMessage("Deterministic node `", determNodesNames[i], "` has a value of NA or NaN even after running `calculate`.", level = WARN)
+      model$calculate(nodes[i])
+      if (any_na(values(model, nodes[i], mode = "node"))) {
+        nMessage("Deterministic node `", nodes[i], "` has a value of NA or NaN even after running `calculate`.", level = WARN)
       }
     },
     initialize_data = function(i = "integerScalar") {
-      if (any_na(values(model, dataNodes[i], mode = "node"))) {
-        nMessage("Data node `", dataNodesNames[i], "` has a value of NA or NaN.", level = WARN)
+      if (any_na(values(model, nodes[i], mode = "node"))) {
+        nMessage("Data node `", nodes[i], "` has a value of NA or NaN.", level = WARN)
       }
-      lp <- model$calculate(dataNodes[i])
+      lp <- model$calculate(nodes[i])
       if (is_na(lp)) {
-        nMessage("Data node `", dataNodesNames[i], "` has a logProb of NA or NaN.", level = WARN)
+        nMessage("Data node `", nodes[i], "` has a logProb of NA or NaN.", level = WARN)
       } else {
         if (lp < -1e12) {
-          nMessage("Data node `", dataNodesNames[i], "` logProb is ", lp, ".", level = WARN)
+          nMessage("Data node `", nodes[i], "` logProb is ", lp, ".", level = WARN)
         }
       }
     },
     initialize_stoch_nondata = function(i = "integerScalar") {
-      if (any_na(values(model, stochNodes[i], mode = "node"))) {
-        model$simulate(stochNodes[i])
-        if (any_na(values(model, stochNodes[i], mode = "node"))) {
-          nMessage("Node `", stochNodesNames[i], "` has a value of NA or NaN even after running `simulate`.", level = WARN)
+      if (any_na(values(model, nodes[i], mode = "node"))) {
+        model$simulate(nodes[i], includeData = TRUE)
+        if (any_na(values(model, nodes[i], mode = "node"))) {
+          nMessage("Node `", nodes[i], "` has a value of NA or NaN even after running `simulate`.", level = WARN)
         }
       }
-      lp <- model$calculate(stochNodes[i])
+      lp <- model$calculate(nodes[i])
       if (is_na(lp)) {
-        nMessage("Node `", stochNodesNames[i], "` has a logProb of NA or NaN.", level = WARN)
+        nMessage("Node `", nodes[i], "` has a logProb of NA or NaN.", level = WARN)
       } else {
         if (lp < -1e12) {
-          nMessage("Node `", stochNodesNames[i], "` logProb is ", lp, ".", level = WARN)
+          nMessage("Node `", nodes[i], "` logProb is ", lp, ".", level = WARN)
         }
       }
     }
