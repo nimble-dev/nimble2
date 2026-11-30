@@ -218,8 +218,8 @@ test_that("model[[node]] works when node is non-scalar", {
 # KNOWN ISSUE (run with RUN_FAILING_TESTS=1; see test_utils.R).
 #
 # model[[node]] in run code is compiled to a pointer (scalar node, from
-# singleModelIndexAccess_SetupTemplate via make_scalarFieldPtr) or a StridedTensorMap
-# (non-scalar node, from map_SetupTemplate via rebind_fieldSTM) into the model variable's
+# singleModelIndexAccess_SetupTemplate via make_scalarPtr_from_var_inds) or a StridedTensorMap
+# (non-scalar node, from map_SetupTemplate via rebind_STM_from_var_inds) into the model variable's
 # data, set up once in cpp_init_. If the variable's memory is later replaced, those point
 # at freed memory. This happens e.g. when a whole variable of a compiled model is assigned
 # from R: nCompiler::value(cm, "y") <- ... moves a new Eigen::Tensor into the model's member

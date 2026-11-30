@@ -2217,7 +2217,7 @@ singleModelIndexAccess_SetupTemplate <- nimble2:::setupCodeTemplate(
     INDS <- setupNames[3]
     code <- paste0(
       SCALAR_NODE_PTR,
-      " = make_scalarFieldPtr(", MODEL, ", ",
+      " = make_scalarPtr_from_var_inds(", MODEL, ", ",
       NODEVARNAME, ", ", INDS, ", true)"
     ) # true says to substract ones from the R indices.
     list(CODE = code)
@@ -2284,7 +2284,7 @@ map_SetupTemplate <- nimble2:::setupCodeTemplate(
     }
     INDS <- setupNames["indsName"]
     code <- paste0(
-      "rebind_fieldSTM(",
+      "rebind_STM_from_var_inds(",
       STM, ", ",
       MODEL, ", ",
       NODEVARNAME, ", ",
