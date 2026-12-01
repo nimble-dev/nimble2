@@ -916,19 +916,6 @@ makeTypeObj_impl <- function(.self, name, firstOnly) {
   return(NA)
 }
 
-nfProcessing$methods(determineNdimsFromInstances = function(modelExpr, varOrNodeExpr) {
-  allNDims <- lapply(instances, function(x) {
-    model <- eval(modelExpr, envir = x)
-    if (!exists(as.character(varOrNodeExpr), x, inherits = FALSE)) {
-      stop(paste0("Error, ", as.character(varOrNodeExpr), " does not exist in an instance of this nimbleFunction."))
-    }
-    lab <- eval(varOrNodeExpr, envir = x)
-    varAndIndices <- getVarAndIndices(lab)
-    determineNdimFromOneCase(model, varAndIndices)
-  })
-  return(allNDims)
-})
-
 nfProcessing$methods(processKeywords_all = function() {
   for (i in seq_along(origMethods)) {
     processedCodes[[i]] <<-

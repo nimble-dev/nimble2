@@ -385,7 +385,7 @@ compileNimble <- function(..., project, dirName = NULL, projectName = "",
   )
   # controlDefaults$nCompiler_expandUnits <- TRUE
 
-  dotsDeparses <- unlist(lapply(substitute(list(...))[-1], deparse))
+  dotsDeparses <- unlist(lapply(substitute(list(...))[-1], deparse1))
   origList <- list(...)
   if (is.null(names(origList))) names(origList) <- rep("", length(origList))
   boolNoName <- names(origList) == ""

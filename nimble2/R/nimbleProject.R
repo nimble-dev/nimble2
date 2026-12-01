@@ -605,7 +605,6 @@ nimbleProjectClass <- R6::R6Class(
       if (!length(obj_labels)) {
         return(invisible(NULL))
       }
-      message("Determining setup output names during populate step may be incomplete.")
       categories <- nimbleFunction_setupOutputCategories(generatorName)
 
       for (obj_label in obj_labels) {
