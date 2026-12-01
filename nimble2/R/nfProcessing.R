@@ -705,6 +705,9 @@ makeTypeObj_impl <- function(.self, name, firstOnly) {
     inherits(first_inst[[1]], "varRangeClass")) {
     return(symbolVarRangeList$new(name = name))
   }
+  if (inherits(first_inst, "varRangeClass")) {
+    return(symbolVarRange$new(name = name))
+  }
   # makeInstrList returns an RinstrList (a plain R list mimicking instrList_nClass),
   # which the C++ instrList_nClass fills when the setup outputs are populated.
   if (inherits(first_inst, c("RinstrList", "instrList_nClass"))) {

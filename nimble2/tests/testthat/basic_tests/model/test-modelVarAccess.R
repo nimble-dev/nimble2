@@ -215,6 +215,94 @@ test_that("model[[node]] works when node is non-scalar", {
   gc()
 })
 
+test_that("model[[node]] works when node is a varRange", {
+  set.seed(1)
+  code <- quote({
+    mu ~ dnorm(0, 1)
+    for (i in 1:5) {
+      for (j in 1:5) {
+        z[i, j] ~ dnorm(mu, 1)
+      }
+    }
+  })
+  inits <- list(mu = 0.1, z = matrix(rnorm(25), nrow = 5))
+  mclass <- nimbleModel::nimbleModel(code, inits = inits, returnClass = TRUE)
+  m <- mclass$new()
+
+  foo0 <- nimbleFunction(
+    setup = function(m_, node) {},
+    run = function() {
+      ans <- m_[[node]]
+      m_[[node]] <<- ans + 1
+      return(ans)
+      returnType(double())
+    },
+    check = FALSE
+  )
+  foo1 <- nimbleFunction(
+    setup = function(m_, node) {},
+    run = function() {
+      ans <- m_[[node]]
+      m_[[node]] <<- ans + 1
+      return(ans)
+      returnType(double(1))
+    },
+    check = FALSE
+  )
+  foo2 <- nimbleFunction(
+    setup = function(m_, node) {},
+    run = function() {
+      ans <- m_[[node]]
+      m_[[node]] <<- ans + 1
+      return(ans)
+      returnType(double(2))
+    },
+    check = FALSE
+  )
+  vr <- nimbleModel::varRangeClass
+  obj0 <- foo0(m, vr$new("z[3, 2]")) # scalar: pointer case
+  obj1 <- foo1(m, vr$new("z[2:4, 2]"))
+  obj1b <- foo1(m, vr$new("z[3:3, 2]")) # a sequence keeps its dimension (option b)
+  obj2 <- foo2(m, vr$new("z[2:3, 4:5]"))
+  obj2b <- foo2(m, vr$new("z"))
+
+  comp <- compileNimble(obj0, obj1, obj1b, obj2, obj2b, m)
+  check_one <- function(cobj, expected, rows, cols) {
+    z <- nCompiler::value(comp$m, "z")
+    expect_equal(cobj$run(), expected(z))
+    zAdd <- z
+    zAdd[, ] <- 0
+    zAdd[rows, cols] <- 1
+    expect_equal(nCompiler::value(comp$m, "z"), z + zAdd)
+  }
+  check_one(comp$obj0, \(z) z[3, 2], 3, 2)
+  check_one(comp$obj1, \(z) z[2:4, 2], 2:4, 2)
+  check_one(comp$obj1b, \(z) z[3, 2], 3, 2)
+  check_one(comp$obj2, \(z) z[2:3, 4:5], 2:3, 4:5)
+  check_one(comp$obj2b, \(z) z, 1:5, 1:5)
+
+  rm(comp)
+  gc()
+})
+
+test_that("model[[node]] gives an error for a varRange that is not a block", {
+  code <- quote({
+    for (i in 1:5) y[i] ~ dnorm(0, 1)
+  })
+  m <- nimbleModel::nimbleModel(code, inits = list(y = 1:5), returnClass = TRUE)$new()
+  foo <- nimbleFunction(
+    setup = function(m_, node) {},
+    run = function() {
+      ans <- m_[[node]]
+      return(ans)
+      returnType(double(1))
+    },
+    check = FALSE
+  )
+  obj <- foo(m, nimbleModel::varRangeClass$new("y[c(1, 3)]"))
+  expect_error(compileNimble(obj, m), "values\\(\\)")
+})
+
 # KNOWN ISSUE (run with RUN_FAILING_TESTS=1; see test_utils.R).
 #
 # model[[node]] in run code is compiled to a pointer (scalar node, from

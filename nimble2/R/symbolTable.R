@@ -33,6 +33,25 @@ symbolVarRangeList <-
       )
   )
 
+# A single varRange/nodeRange setup output, e.g. `node` in model[[node]].
+# Like symbolVarRangeList, it is used only by keyword processing and not generated in C++.
+symbolVarRange <-
+  R6::R6Class(
+    classname = "symbolVarRange",
+    inherit = symbolNimbleSpecial,
+    public =
+      list(
+        initialize = function(...) {
+          super$initialize(...)
+          self$type <- "Ronly"
+        },
+        print = function() writeLines(paste("symbolVarRange", self$name)),
+        genCppVar = function(...) {
+          stop(paste("Error, you should not be generating a cppVar for symbolVarRange", self$name))
+        }
+      )
+  )
+
 symbolMemberFunction <-
   R6::R6Class(
     classname = "symbolMemberFunction",

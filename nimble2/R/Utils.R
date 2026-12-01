@@ -57,7 +57,8 @@ determineNdimsFromNfproc <- function(modelExpr, varOrNodeExpr, nfProc) {
       stop(paste0("Problem accessing node or variable ", deparse(varOrNodeExpr), "."), call. = FALSE)
     }
     lab <- eval(varOrNodeExpr, envir = x)
-    if (length(lab) != 1) {
+    # A varRange/nodeRange is an R6 object (an environment), so length() is not the number of nodes.
+    if (!inherits(lab, "varRangeClass") && length(lab) != 1) {
       stop(
         paste0(
           "Length of ",
@@ -71,8 +72,7 @@ determineNdimsFromNfproc <- function(modelExpr, varOrNodeExpr, nfProc) {
         call. = FALSE
       )
     }
-    varAndIndices <- getVarAndIndices(lab)
-    determineNdimFromOneCase(model, varAndIndices)
+    nimbleModel::getVarIndsInfo(lab, model)$nDim
   })
   return(allNDims)
 }

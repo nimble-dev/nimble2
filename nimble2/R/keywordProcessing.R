@@ -947,13 +947,11 @@ doubleBracket_keywordInfo <- keywordInfoClass(
             call. = FALSE
           )
         }
-        varAndIndices <- getVarAndIndices(nodeArg)
-
         allNDims <- lapply(nfProc$instances, function(x) {
           model <- eval(singleAccess_ArgList$model,
             envir = x
           )
-          determineNdimFromOneCase(model, varAndIndices)
+          nimbleModel::getVarIndsInfo(nodeArg, model)$nDim
         })
 
         # In the future, with nCompiler under the hood,
@@ -2186,9 +2184,10 @@ singleModelIndexAccess_SetupTemplate <- nimble2:::setupCodeTemplate(
     c(varName, modelName, indsName)
   },
   setupCodeTemplate = quote({
-    VARANDINDICES <- nimble2:::getVarAndIndices(NODEVARNAME)
-    VARNAME <- as.character(VARANDINDICES$varName)
-    INDSNAME <- as.integer(VARANDINDICES$indices) |> setNimType(list(nDim = 1, type = "integer"))
+    VARANDINDICES <- nimbleModel::getVarIndsInfo(NODEVARNAME, MODEL)
+    VARNAME <- VARANDINDICES$varName
+    # Every index is a single index here (nDim is 0), so the starts are the indices.
+    INDSNAME <- VARANDINDICES$inds[, 1] |> setNimType(list(nDim = 1, type = "integer"))
   }),
   makeSetupCodeSubList = function(setupNames, argList, ...) {
     baseName <- makeID(argList, ...)
@@ -2196,7 +2195,8 @@ singleModelIndexAccess_SetupTemplate <- nimble2:::setupCodeTemplate(
       VARANDINDICES = as.name(paste0(baseName, "_varAndIndices")),
       VARNAME = as.name(setupNames[1]),
       INDSNAME = as.name(setupNames[3]),
-      NODEVARNAME = argList$nodeExpr
+      NODEVARNAME = argList$nodeExpr,
+      MODEL = argList$model
     )
   },
   makeFields = function(argList, ...) {
@@ -2238,10 +2238,9 @@ map_SetupTemplate <- nimble2:::setupCodeTemplate(
     c(varName = varName, modelName = modelName, indsName = indsName)
   },
   setupCodeTemplate = quote({
-    VARANDINDICES <- nimble2:::getVarAndIndices(NODEVARNAME)
+    VARANDINDICES <- nimbleModel::getVarIndsInfo(NODEVARNAME, MODEL)
     VARNAME_EXPR
-    INDSNAME <- VARANDINDICES$indices |>
-      nimble2:::indicesList2matrix() |>
+    INDSNAME <- VARANDINDICES$inds |>
       nimble2:::setNimType(list(nDim = 2, type = "integer"))
     NULL
   }),
@@ -2252,12 +2251,13 @@ map_SetupTemplate <- nimble2:::setupCodeTemplate(
       VARANDINDICES = as.name(paste0(baseName, "_varAndIndices")),
       VARNAME_EXPR = NULL,
       INDSNAME = as.name(setupNames["indsName"]),
-      NODEVARNAME = argList$nodeExpr
+      NODEVARNAME = argList$nodeExpr,
+      MODEL = argList$model
     )
     if (!nodeIsLiteral) {
       subList$VARNAME_EXPR <-
         substitute(
-          VARNAME <- as.character(VARANDINDICES$varName),
+          VARNAME <- VARANDINDICES$varName,
           c(subList, list(VARNAME = as.name(setupNames["varName"])))
         )
     }
@@ -2278,7 +2278,7 @@ map_SetupTemplate <- nimble2:::setupCodeTemplate(
     # NODEVARNAME <- setupNames["varName"]
     nodeIsLiteral <- isTRUE(argList$nodeIsLiteral)
     NODEVARNAME <- if (nodeIsLiteral) {
-      paste0("\"", nimble2:::getVarAndIndices(argList$nodeExpr)$varName, "\"")
+      paste0("\"", nimbleModel::getVarIndsInfo(argList$nodeExpr)$varName, "\"")
     } else {
       setupNames["varName"]
     }
