@@ -1,5 +1,4 @@
-# library(nimble2)
-
+library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 
 nCompiler::nOptions(pause_after_writing_files = FALSE)
@@ -57,7 +56,6 @@ test_that("model[[node]] when node is a (possibly indexed) scalar works", {
   gc()
 })
 
-# library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 nCompiler::nOptions(pause_after_writing_files = FALSE)
 BROWSE_COMPILE_NIMBLE <- FALSE
@@ -140,7 +138,6 @@ test_that("model[[node]] when node is non-scalar", {
   gc()
 })
 
-# library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 nCompiler::nOptions(pause_after_writing_files = FALSE)
 BROWSE_COMPILE_NIMBLE <- FALSE

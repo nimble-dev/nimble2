@@ -1,4 +1,3 @@
-library(testthat)
 library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 

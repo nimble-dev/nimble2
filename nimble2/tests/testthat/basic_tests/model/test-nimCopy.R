@@ -1,6 +1,4 @@
-library(testthat)
 library(nimble2)
-
 nimbleOptions(enableDerivs = FALSE)
 nCompiler::nOptions(pause_after_writing_files = FALSE)
 
@@ -69,7 +67,7 @@ test_that("basic nimCopy works", {
   z_expected[2:4, 1:3] <- matrix(1:25, nrow = 5)[2:4, 1:3]
   expect_equal(comp$nf1$mv["z", 1], z_expected)
   expect_equal(
-    nCompiler:::value(comp$nf1$mv, "z") |> as.list(),
+    nCompiler::value(comp$nf1$mv, "z") |> as.list(),
     list(z_expected, matrix(0, nrow = 5, ncol = 5))
   )
   comp$nf1 <- comp$m <- NULL

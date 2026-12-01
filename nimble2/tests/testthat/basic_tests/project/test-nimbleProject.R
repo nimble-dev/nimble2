@@ -1,4 +1,3 @@
-# library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 nCompiler::nOptions(pause_after_writing_files = FALSE)
 
@@ -12,7 +11,7 @@ suppressMessages(trace("nCompile",
 ))
 
 test_that("RCfunction compiled twice in a project is not recompiled", {
-  proj <- nimble2:::nimbleProjectClass$new()
+  proj <- nimbleProjectClass$new()
   rc1 <- nimbleFunction(run = function(x = double()) {
     return(x + 1)
     returnType(double())
@@ -27,7 +26,7 @@ test_that("RCfunction compiled twice in a project is not recompiled", {
 })
 
 test_that("model compiled twice in a project returns the same compiled model", {
-  proj <- nimble2:::nimbleProjectClass$new()
+  proj <- nimbleProjectClass$new()
   code <- quote({
     mu ~ dnorm(0, 1)
     for (i in 1:3) y[i] ~ dnorm(mu, 1)
@@ -76,7 +75,7 @@ bar <- nimbleFunction(
 )
 
 test_that("model + nimbleFunction compiled again returns the existing compiled objects", {
-  proj <- nimble2:::nimbleProjectClass$new()
+  proj <- nimbleProjectClass$new()
   m <- make_test_model()
   obj <- foo(m, "mu")
   n0 <- nCompile_call_counter$n
@@ -92,7 +91,7 @@ test_that("model + nimbleFunction compiled again returns the existing compiled o
 })
 
 test_that("a new nimbleFunction generator using an already compiled model uses the same compiled model", {
-  proj <- nimble2:::nimbleProjectClass$new()
+  proj <- nimbleProjectClass$new()
   m <- make_test_model()
   obj <- foo(m, "mu")
   n0 <- nCompile_call_counter$n
@@ -111,7 +110,7 @@ test_that("a new nimbleFunction generator using an already compiled model uses t
 })
 
 test_that("a new instance of an already compiled nimbleFunction generator reuses the compiled class", {
-  proj <- nimble2:::nimbleProjectClass$new()
+  proj <- nimbleProjectClass$new()
   m <- make_test_model()
   obj <- foo(m, "mu")
   comp <- compileNimble(obj, m, project = proj)
@@ -130,8 +129,8 @@ test_that("a new instance of an already compiled nimbleFunction generator reuses
   nCompiler::value(comp$m, "mu") <- 4
   expect_equal(comp4$run(), 4)
   expect_equal(comp$obj$run(), 4)
-  expect_identical(nimble2:::getNimbleProject(obj2), proj)
-  expect_identical(nimble2:::getNimbleProject(comp2), proj)
+  expect_identical(getNimbleProject(obj2), proj)
+  expect_identical(getNimbleProject(comp2), proj)
   # Results of the new setup code are dropped after populating.
   expect_length(proj$NFgens[[1]]$newSetupEnvs, 0)
   rm(comp, comp2)
@@ -139,7 +138,7 @@ test_that("a new instance of an already compiled nimbleFunction generator reuses
 })
 
 test_that("new instances of compiled generators and new generators can be compiled together", {
-  proj <- nimble2:::nimbleProjectClass$new()
+  proj <- nimbleProjectClass$new()
   m <- make_test_model()
   obj <- foo(m, "mu")
   comp <- compileNimble(obj, m, project = proj)
@@ -166,7 +165,7 @@ test_that("a new instance whose setup creates a new instance of a compiled gener
     },
     check = FALSE
   )
-  proj <- nimble2:::nimbleProjectClass$new()
+  proj <- nimbleProjectClass$new()
   m <- make_test_model()
   o1 <- outer(m, "mu")
   comp <- compileNimble(o1, m, project = proj)
@@ -182,7 +181,7 @@ test_that("a new instance whose setup creates a new instance of a compiled gener
 })
 
 test_that("resetFunctions = TRUE keeps the compiled model and recompiles nimbleFunctions from scratch", {
-  proj <- nimble2:::nimbleProjectClass$new()
+  proj <- nimbleProjectClass$new()
   m <- make_test_model()
   obj <- foo(m, "mu")
   comp <- compileNimble(obj, m, project = proj)

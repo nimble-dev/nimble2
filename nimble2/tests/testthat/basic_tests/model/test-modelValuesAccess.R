@@ -1,6 +1,4 @@
-# library(nimble2)
-
-# devtools::load_all()
+library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 
 nCompiler::nOptions(pause_after_writing_files = FALSE)

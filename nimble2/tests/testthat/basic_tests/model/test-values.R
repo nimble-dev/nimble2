@@ -1,6 +1,4 @@
-library(testthat)
 library(nimble2)
-
 nimbleOptions(enableDerivs = FALSE)
 
 nCompiler::nOptions(pause_after_writing_files = FALSE)
@@ -30,7 +28,7 @@ test_that("values(model, nodes) works", {
   )
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
 
   nf <- nimbleFunction(
@@ -149,7 +147,7 @@ test_that("values(model, nodes[i], mode = ...) works", {
     }
   })
   inits <- list(mu = 1, y = rnorm(5), z = matrix(rnorm(25), nrow = 5))
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, returnClass = TRUE)
   m <- mclass$new()
 
   nf <- nimbleFunction(
@@ -249,7 +247,7 @@ test_that("values(model, nodes[i], mode = \"node\") works", {
     }
   })
   data <- list(y = c(1, 2, 3), m0 = c(1, 2, 3), B = matrix(1:4, 2))
-  mclass <- nimbleModel::nimbleModel(code, data = data, inits = list(mu = 0.5), returnClass = TRUE)
+  mclass <- nimbleModel(code, data = data, inits = list(mu = 0.5), returnClass = TRUE)
   m <- mclass$new()
 
   nf <- nimbleFunction(
@@ -350,7 +348,7 @@ test_that("values(model, nodes[i], mode = \"node\") shares its instrList with ca
       y[i] ~ dnorm(mu, 1)
     }
   })
-  mclass <- nimbleModel::nimbleModel(code, data = list(y = c(1, 2, 3)), inits = list(mu = 0.5), returnClass = TRUE)
+  mclass <- nimbleModel(code, data = list(y = c(1, 2, 3)), inits = list(mu = 0.5), returnClass = TRUE)
   m <- mclass$new()
   # calculate comes first, so its setup code (without the values check) is added first.
   nf <- nimbleFunction(
@@ -402,6 +400,6 @@ test_that("values(model, nodes[i], mode = \"node\") shares its instrList with ca
       y[i] ~ dnorm(mu + x[i], 1)
     }
   })
-  m2 <- nimbleModel::nimbleModel(code2, data = list(y = c(1, 2, 3), x = c(0, 0, 0)), inits = list(mu = 0.5))
+  m2 <- nimbleModel(code2, data = list(y = c(1, 2, 3), x = c(0, 0, 0)), inits = list(mu = 0.5))
   expect_error(compileNimble(nf(m2, c("mu", "x[1:2]")), m2), "RHS-only")
 })

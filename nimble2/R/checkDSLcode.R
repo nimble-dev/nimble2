@@ -34,7 +34,8 @@ nf_checkDSLcode <- function(code, methodNames, setupVarNames, args, where = NULL
     names(specificCallReplacements),
     nimKeyWords,
     methodNames,
-    setupVarNames
+    setupVarNames,
+    nCompiler::nKeyWords
   )
   calls <- setdiff(
     all.names(code),
@@ -85,10 +86,10 @@ nf_checkDSLcode <- function(code, methodNames, setupVarNames, args, where = NULL
           ))]
     }
     if (length(nonDSLinR)) {
-      message("  [Note] Detected possible use of R functions in nimbleFunction run code.\n         For this nimbleFunction to compile, '", paste(nonDSLinR, collapse = ", "), "' must be defined as a nimbleFunction, nimbleFunctionList, or nimbleList.")
+      nMessage("Detected possible use of R functions in nimbleFunction run code.\n         For this nimbleFunction to compile, '", paste(nonDSLinR, collapse = ", "), "' must be defined as a nimbleFunction, nimbleFunctionList, nimbleList, nFunction, nClass or nList.", level = INFO)
     }
     if (length(nonDSLnonR)) {
-      message("  [Note] For this nimbleFunction to compile, '", paste(nonDSLnonR, collapse = ", "), "' must be defined as a nimbleFunction, nimbleFunctionList, or nimbleList before compilation.")
+      nMessage("For this nimbleFunction to compile, '", paste(nonDSLnonR, collapse = ", "), "' must be defined as a nimbleFunction, nimbleFunctionList, nimbleList, nFunction, nClass, or nList before compilation.", level = INFO)
     }
   }
   return(0)
@@ -149,10 +150,11 @@ nf_checkDSLcode_buildDerivs <- function(code, buildDerivs) {
           (is.character(buildDerivs) && !methodName %in% buildDerivs) ||
           (is.list(buildDerivs) && !methodName %in% names(buildDerivs))) {
           #
-          messageIfVerbose(
-            "  [Note] Detected use of `nimDerivs` with a function or method, `",
+          nMessage(
+            "Detected use of `nimDerivs` with a function or method, `",
             methodName,
-            "`, for which `buildDerivs` has not been set. This nimbleFunction cannot be compiled."
+            "`, for which `buildDerivs` has not been set. This nimbleFunction cannot be compiled.",
+            level = INFO
           )
         }
       }

@@ -3,7 +3,8 @@
 # (i.e. with specific fields) are not created dynamically within
 # run code, such as for nCompiler::nList.
 
-nimbleListBase_nClass <- nCompiler:::nClass(
+#' @export
+nimbleListBase_nClass <- nClass(
   classname = "nimbleList",
   Cpublic = list(dummy_ = "numericScalar()"), # To-Do: fix nClass to allow total emptyness. For now provide one field.
   Rpublic = list(
@@ -235,7 +236,7 @@ make_nimbleList_nClass <- function(types,
   generator_code <- substitute(
     nCompiler::nClass(
       classname = CLASSNAME,
-      inherit = nimble2:::nimbleListBase_nClass,
+      inherit = nimbleListBase_nClass,
       compileInfo = list(),
       Rpublic = RPUBLIC,
       Cpublic = CPUBLIC,

@@ -85,7 +85,7 @@ test_that("as.matrix and matrix2mv work for modelValues", {
     mv$d2[[i]] <- matrix(rnorm(15), nrow = 3)
     mv$d3[[i]] <- array(rnorm(3 * 5 * 7), dim = c(3, 5, 7))
   }
-  nimbleModel::matrix2mv(as.matrix(mv), cnf$mv)
+  matrix2mv(as.matrix(mv), cnf$mv)
   expect_equal(cnf$mv["d1"] |> as.list(), mv["d1"] |> as.list())
   expect_equal(cnf$mv["d2"] |> as.list(), mv["d2"] |> as.list())
   expect_equal(cnf$mv["d3"] |> as.list(), mv["d3"] |> as.list())
@@ -95,7 +95,7 @@ test_that("as.matrix and matrix2mv work for modelValues", {
 
 # N2FIXME: This test requires MCMC
 # test_that("as.list works for CmodelValues", {
-#   mc <- nimbleModel:::nimbleCode({
+#   mc <- nimbleCode({
 #     for(i in 1:3) x[i] ~ dnorm(0,1)
 #     for(i in 1:3)
 #       for(j in 1:2) y[i, j] ~ dnorm(0,1)
@@ -105,7 +105,7 @@ test_that("as.matrix and matrix2mv work for modelValues", {
 #           z[i, j, k ] ~ dnorm(0,1)
 #   })
 #
-#   m <- nimbleModel::nimbleModel(mc)
+#   m <- nimbleModel(mc)
 #   buildMCMC(m)
 #
 #   ## uncompiled

@@ -1,3 +1,4 @@
+#' @export
 getVarAndIndices <- function(code) {
   if (is.character(code)) code <- parse(text = code, keep.source = FALSE)[[1]]
   if (length(code) > 1) {

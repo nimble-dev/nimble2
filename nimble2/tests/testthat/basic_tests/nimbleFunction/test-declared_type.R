@@ -1,8 +1,6 @@
 # test the feature (new to nimble2) of allowing an attribute
 # "nimble_type" to provide nDim, type or size.
 
-library(nimble2)
-
 nimbleOptions(enableDerivs = FALSE)
 
 ## setNimType <- function(x, value) {
@@ -14,10 +12,10 @@ message("add nimble_type (declared type) tests with multiple instances.")
 
 test_that("attribute nimble_type works", {
   currOpt <- getNimbleOption("deduceTypeFromFirstInstanceOnly")
-  on.exit(nimble2:::setNimbleOption("deduceTypeFromFirstInstanceOnly", currOpt))
+  on.exit(setNimbleOption("deduceTypeFromFirstInstanceOnly", currOpt))
 
   for (nopt in c(FALSE, TRUE)) {
-    nimble2:::setNimbleOption("deduceTypeFromFirstInstanceOnly", nopt)
+    setNimbleOption("deduceTypeFromFirstInstanceOnly", nopt)
 
     foo <- nimbleFunction(
       setup = function() {
@@ -78,5 +76,5 @@ test_that("attribute nimble_type works", {
     rm(cfoo1)
     gc()
   }
-  nimble2:::setNimbleOption("deduceTypeFromFirstInstanceOnly", currOpt)
+  setNimbleOption("deduceTypeFromFirstInstanceOnly", currOpt)
 })

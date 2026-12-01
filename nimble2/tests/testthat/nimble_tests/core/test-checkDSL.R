@@ -332,7 +332,7 @@ test_that("Test of detection of nf methods in findMethods", {
   # expr <- nimble:::RparseTree2ExprClasses(code)
   # expect_identical(nimble:::findMethodsInExprClass(expr), c("cc2", "cc3", "cc6", "cc7", "cc9", "cc10", "cc12", "cc13", "cc15", "cc17", "cc16"))
   expect_identical(
-    nimble2:::findMethodsInRcode(code),
+    findMethodsInRcode(code),
     c("cc2", "cc3", "cc6", "cc7", "cc9", "cc10", "cc12", "cc13", "cc15", "cc17", "cc16")
   )
 })
