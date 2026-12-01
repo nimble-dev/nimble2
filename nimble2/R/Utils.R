@@ -15,6 +15,7 @@ getVarAndIndices <- function(code) {
   list(varName = varName, indices = indices)
 }
 
+#' @export
 indicesList2matrix <- function(indices) {
   extractRow <- function(x) {
     if (nCompiler:::is.blank(x)) {
