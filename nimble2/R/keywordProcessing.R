@@ -2241,7 +2241,7 @@ map_SetupTemplate <- setupCodeTemplate(
     VARANDINDICES <- nimble2::getVarAndIndices(NODEVARNAME)
     VARNAME_EXPR
     INDSNAME <- VARANDINDICES$indices |>
-      indicesList2matrix() |>
+      nimble2::indicesList2matrix() |>
       setNimType(list(nDim = 2, type = "integer"))
     NULL
   }),
