@@ -230,7 +230,7 @@ test_that("Test of DSL check of valid nimbleFunction with nimbleList in setup", 
 # ))
 
 ## Actually not any different than test7.
-test_that("Test of DSL check of valid nimbleFunction with call to undefined nimbleFunction", expect_message(
+test_that("Test of DSL check of valid nimbleFunction with call to undefined nimbleFunction", expect_output(
   test13 <- nimbleFunction(
     setup = function(model, target) {
       calcNodes <- model$getDependencies(target)
