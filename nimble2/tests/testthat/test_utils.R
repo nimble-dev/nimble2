@@ -1,7 +1,3 @@
-require(testthat)
-require(methods)
-require(nimble2)
-
 ## Mark tests that are know to fail with `if(RUN_FAILING_TESTS)`.
 ## By default these tests will not be run, but we will occasionally clean up by running them with
 ## At the moment only used in test-optim.R; otherwise we have

@@ -84,7 +84,7 @@ test_that("nimbleFunctionVirtual works", {
       returnType(double())
     }
   ))
-  expect_true(grepl("[Warning]", res))
+  expect_true(grepl("WARN", res))
 
   ## Check for no warning: run is required but defaults to function(){}, so no warning is issued
   res <- capture_messages(

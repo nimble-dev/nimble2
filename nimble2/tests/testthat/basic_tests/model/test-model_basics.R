@@ -1,4 +1,3 @@
-library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 
 BROWSE_COMPILE_NIMBLE <- FALSE

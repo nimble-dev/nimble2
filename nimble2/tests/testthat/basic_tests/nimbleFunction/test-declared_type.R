@@ -1,6 +1,5 @@
 # test the feature (new to nimble2) of allowing an attribute
 # "nimble_type" to provide nDim, type or size.
-
 nimbleOptions(enableDerivs = FALSE)
 
 ## setNimType <- function(x, value) {

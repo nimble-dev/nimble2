@@ -1,4 +1,3 @@
-library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 
 test_that("math functions in model code give the same results compiled and uncompiled", {

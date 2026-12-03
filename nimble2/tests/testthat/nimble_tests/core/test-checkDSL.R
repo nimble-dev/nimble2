@@ -48,7 +48,7 @@ test_that("Test of DSL check of valid nimbleFunction", expect_silent(
   )
 ))
 
-test_that("Test of DSL check of invalid RCfunction with R code present", expect_message(
+test_that("Test of DSL check of invalid RCfunction with R code present", expect_output(
   test3 <- nimbleFunction(
     run = function(x = double(1), y = double(1)) {
       returnType(double(1))
@@ -120,7 +120,7 @@ test_that("Test of DSL check of valid nimbleFunction with other methods present"
   )
 ))
 
-test_that("Test of DSL check of valid nimbleFunction using undefined RC function", expect_message(
+test_that("Test of DSL check of valid nimbleFunction using undefined RC function", expect_output(
   test7 <- nimbleFunction(
     setup = function(model, target) {
       calcNodes <- model$getDependencies(target)
@@ -169,7 +169,7 @@ test_that("Test of DSL check of valid nimbleFunction using RC function from R", 
   )
 ))
 
-test_that("Test of DSL check of valid nimbleFunction with undefined nimbleList", expect_message(
+test_that("Test of DSL check of valid nimbleFunction with undefined nimbleList", expect_output(
   test10 <- nimbleFunction(
     setup = function() {},
     run = function() {
