@@ -933,7 +933,35 @@ doubleBracket_keywordInfo <- keywordInfoClass(
     if (class == "symbolModel") {
       singleAccess_ArgList <- list(code = code, model = code[[2]], nodeExpr = code[[3]])
       nodeArg <- code[[3]]
-      if (is.character(nodeArg)) {
+      dbArgs <- modelDoubleBracketArgs(code)
+      if (is.null(dbArgs$as) && isTRUE(dbArgs$flex)) {
+        # model[[v, flex = TRUE]]: pass through to nCompiler's obj[[name]], which looks up
+        # the whole variable by name at run time and returns an ETaccessor
+        # (typically used inside nAs). Nothing is precomputed, so v is a run-time value.
+        # v must be a variable name; indexing is not allowed in this case.
+        checkFlexPassThroughNode(nodeArg, code, nfProc)
+        return(code[1:3])
+      }
+      if (!is.null(dbArgs$as)) {
+        # model[[v, as = T]]: the type comes from T, not from the instances, and
+        # v is matched to it by flex rules (e.g. vector as matrix, row- or col-matrix as vector).
+        if (is.character(nodeArg)) {
+          singleAccess_ArgList$nodeIsLiteral <- TRUE
+          if (length(nodeArg) != 1) {
+            stop(paste0("Problem in ", deparse(code), ". ", deparse(nodeArg), " must have exactly one element."),
+              call. = FALSE
+            )
+          }
+        } else if (!is.name(nodeArg)) {
+          stop("In ", deparse(code), ": the variable or node must be a string or a setup variable, ",
+            "not an expression such as `nodes[i]`. For the latter case use `values()` instead.",
+            call. = FALSE
+          )
+        }
+        nDim <- modelDoubleBracketAsNDim(dbArgs$as, code)
+        singleAccess_ArgList$flex <- TRUE
+        useMap <- nDim > 0
+      } else if (is.character(nodeArg)) {
         singleAccess_ArgList$nodeIsLiteral <- TRUE
         # nodeArg is hard-coded, not a variable.
         if (length(nodeArg) != 1) {
@@ -947,20 +975,13 @@ doubleBracket_keywordInfo <- keywordInfoClass(
             call. = FALSE
           )
         }
-        varAndIndices <- getVarAndIndices(nodeArg)
-
         allNDims <- lapply(nfProc$instances, function(x) {
           model <- eval(singleAccess_ArgList$model,
             envir = x
           )
-          determineNdimFromOneCase(model, varAndIndices)
+          nimbleModel::getVarIndsInfo(nodeArg, model)$nDim
         })
 
-        # In the future, with nCompiler under the hood,
-        # we have the potential to generalize this,
-        # but we may need to do so by adding an argument
-        # for explicitly declaration since it is not clear
-        # what to choose if they are not all the same.
         if (length(unique(allNDims)) > 1) {
           stop(
             paste0(
@@ -2186,18 +2207,28 @@ singleModelIndexAccess_SetupTemplate <- nimble2:::setupCodeTemplate(
     c(varName, modelName, indsName)
   },
   setupCodeTemplate = quote({
-    VARANDINDICES <- nimble2:::getVarAndIndices(NODEVARNAME)
-    VARNAME <- as.character(VARANDINDICES$varName)
-    INDSNAME <- as.integer(VARANDINDICES$indices) |> setNimType(list(nDim = 1, type = "integer"))
+    VARANDINDICES <- nimbleModel::getVarIndsInfo(NODEVARNAME, MODEL)
+    VARNAME <- VARANDINDICES$varName
+    INDSNAME <- INDS_VALUE |> setNimType(list(nDim = 1, type = "integer"))
   }),
   makeSetupCodeSubList = function(setupNames, argList, ...) {
     baseName <- makeID(argList, ...)
-    list(
+    subList <- list(
       VARANDINDICES = as.name(paste0(baseName, "_varAndIndices")),
       VARNAME = as.name(setupNames[1]),
       INDSNAME = as.name(setupNames[3]),
-      NODEVARNAME = argList$nodeExpr
+      NODEVARNAME = argList$nodeExpr,
+      MODEL = argList$model
     )
+    subList$INDS_VALUE <- if (isTRUE(argList$flex)) {
+      # model[[v, as = T]] with scalar T: v may be any block with one element
+      # (e.g. z[3:3, 2]), so check that and convert it to one index per dimension.
+      substitute(nimble2:::varIndsInfoToScalarInds(VARANDINDICES, MODEL), subList)
+    } else {
+      # Every index is a single index here (nDim is 0), so the starts are the indices.
+      substitute(VARANDINDICES$inds[, 1], subList)
+    }
+    subList
   },
   makeFields = function(argList, ...) {
     baseName <- makeID(argList, ...)
@@ -2217,7 +2248,7 @@ singleModelIndexAccess_SetupTemplate <- nimble2:::setupCodeTemplate(
     INDS <- setupNames[3]
     code <- paste0(
       SCALAR_NODE_PTR,
-      " = make_scalarFieldPtr(", MODEL, ", ",
+      " = make_scalarPtr_from_var_inds(", MODEL, ", ",
       NODEVARNAME, ", ", INDS, ", true)"
     ) # true says to substract ones from the R indices.
     list(CODE = code)
@@ -2238,10 +2269,9 @@ map_SetupTemplate <- nimble2:::setupCodeTemplate(
     c(varName = varName, modelName = modelName, indsName = indsName)
   },
   setupCodeTemplate = quote({
-    VARANDINDICES <- nimble2:::getVarAndIndices(NODEVARNAME)
+    VARANDINDICES <- nimbleModel::getVarIndsInfo(NODEVARNAME, MODEL)
     VARNAME_EXPR
-    INDSNAME <- VARANDINDICES$indices |>
-      nimble2:::indicesList2matrix() |>
+    INDSNAME <- VARANDINDICES$inds |>
       nimble2:::setNimType(list(nDim = 2, type = "integer"))
     NULL
   }),
@@ -2252,12 +2282,13 @@ map_SetupTemplate <- nimble2:::setupCodeTemplate(
       VARANDINDICES = as.name(paste0(baseName, "_varAndIndices")),
       VARNAME_EXPR = NULL,
       INDSNAME = as.name(setupNames["indsName"]),
-      NODEVARNAME = argList$nodeExpr
+      NODEVARNAME = argList$nodeExpr,
+      MODEL = argList$model
     )
     if (!nodeIsLiteral) {
       subList$VARNAME_EXPR <-
         substitute(
-          VARNAME <- as.character(VARANDINDICES$varName),
+          VARNAME <- VARANDINDICES$varName,
           c(subList, list(VARNAME = as.name(setupNames["varName"])))
         )
     }
@@ -2278,17 +2309,20 @@ map_SetupTemplate <- nimble2:::setupCodeTemplate(
     # NODEVARNAME <- setupNames["varName"]
     nodeIsLiteral <- isTRUE(argList$nodeIsLiteral)
     NODEVARNAME <- if (nodeIsLiteral) {
-      paste0("\"", nimble2:::getVarAndIndices(argList$nodeExpr)$varName, "\"")
+      paste0("\"", nimbleModel::getVarIndsInfo(argList$nodeExpr)$varName, "\"")
     } else {
       setupNames["varName"]
     }
     INDS <- setupNames["indsName"]
     code <- paste0(
-      "rebind_fieldSTM(",
+      "rebind_STM_from_var_inds(",
       STM, ", ",
       MODEL, ", ",
       NODEVARNAME, ", ",
-      INDS, ", true)"
+      INDS, ", true",
+      # For model[[v, as = T]], flex = true matches the block to T's nDim by the flex rule.
+      if (isTRUE(argList$flex)) ", true" else "",
+      ")"
     ) # true says to substract ones from the R indices.
     list(CODE = code)
   }
@@ -2794,26 +2828,6 @@ varAndIndices2mapParts <- function(varAndIndices, sizes, nDim) {
   )
 }
 
-
-getVarAndIndices <- function(code) {
-  if (is.character(code)) code <- parse(text = code, keep.source = FALSE)[[1]]
-  if (length(code) > 1) {
-    if (code[[1]] == "[") {
-      varName <- code[[2]]
-      indices <- as.list(code[-c(1, 2)])
-    } else {
-      stop(paste("Error:", deparse(code), "is a malformed node label."))
-    }
-  } else {
-    varName <- code
-    indices <- list()
-  }
-  list(varName = varName, indices = indices)
-}
-
-## This takes the indices field returned by getVarAndIndices and turns it into a matrix
-## e.g. from getVarAndIndices('x[1:3, 2:4]'), we have varName = 'x' and indices = list(quote(1:3), quote(2:4))
-## indexExprs2matrix takes the indices and makes [1 3; 2 4]
 
 varAndIndices2flatIndex <- function(varAndIndices, varInfo) {
   if (length(varInfo$maxs) == 0) {

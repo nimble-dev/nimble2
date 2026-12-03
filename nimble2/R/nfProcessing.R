@@ -705,6 +705,9 @@ makeTypeObj_impl <- function(.self, name, firstOnly) {
     inherits(first_inst[[1]], "varRangeClass")) {
     return(symbolVarRangeList$new(name = name))
   }
+  if (inherits(first_inst, "varRangeClass")) {
+    return(symbolVarRange$new(name = name))
+  }
   # makeInstrList returns an RinstrList (a plain R list mimicking instrList_nClass),
   # which the C++ instrList_nClass fills when the setup outputs are populated.
   if (inherits(first_inst, c("RinstrList", "instrList_nClass"))) {
@@ -912,19 +915,6 @@ makeTypeObj_impl <- function(.self, name, firstOnly) {
   }
   return(NA)
 }
-
-nfProcessing$methods(determineNdimsFromInstances = function(modelExpr, varOrNodeExpr) {
-  allNDims <- lapply(instances, function(x) {
-    model <- eval(modelExpr, envir = x)
-    if (!exists(as.character(varOrNodeExpr), x, inherits = FALSE)) {
-      stop(paste0("Error, ", as.character(varOrNodeExpr), " does not exist in an instance of this nimbleFunction."))
-    }
-    lab <- eval(varOrNodeExpr, envir = x)
-    varAndIndices <- getVarAndIndices(lab)
-    determineNdimFromOneCase(model, varAndIndices)
-  })
-  return(allNDims)
-})
 
 nfProcessing$methods(processKeywords_all = function() {
   for (i in seq_along(origMethods)) {

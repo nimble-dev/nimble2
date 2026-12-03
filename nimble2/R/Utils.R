@@ -1,51 +1,20 @@
-getVarAndIndices <- function(code) {
-  if (is.character(code)) code <- parse(text = code, keep.source = FALSE)[[1]]
-  if (length(code) > 1) {
-    if (code[[1]] == "[") {
-      varName <- code[[2]]
-      indices <- as.list(code[-c(1, 2)])
-    } else {
-      stop(paste("Error:", deparse(code), "is a malformed node label."))
-    }
-  } else {
-    varName <- code
-    indices <- list()
-  }
-  list(varName = varName, indices = indices)
-}
-
-indicesList2matrix <- function(indices) {
-  extractRow <- function(x) {
-    if (nCompiler:::is.blank(x)) {
-      return(c(NA, NA) |> as.integer())
-    }
-    if (length(x) == 1) {
-      return(c(x, NA) |> as.integer())
-    }
-    if (!is.call(x) || x[[1]] != ":") stop("problem with some indices")
-    c(x[[2]], x[[3]]) |> as.integer()
-  }
-  do.call(
-    "rbind",
-    lapply(indices, extractRow)
-  ) %||%
-    matrix(0L, nrow = 0, ncol = 2) # 0L makes it integer even though empty
-}
-
-determineNdimFromOneCase <- function(model, varAndIndices) {
-  # varInfo <- try(model$getVarInfo(as.character(varAndIndices$varName)))
-  varInfo <- try(model$modelDef$varInfo[[as.character(varAndIndices$varName)]])
-  if (inherits(varInfo, "try-error")) stop(paste0("In determineNdimFromOneCase: error in extracting varInfo for ", varAndIndices$varName), call. = FALSE)
-  varNdim <- varInfo$nDim
-  if (length(varAndIndices$indices) == 0) {
-    return(varNdim)
-  }
-  if (length(varAndIndices$indices) != varNdim) {
-    stop(paste0("Error, wrong number of dimensions in a node label for ", varAndIndices$varName, ".  Expected ", varNdim, " indices but got ", length(varAndIndices$indices), "."))
-  }
-  dropNdim <- sum(unlist(lapply(varAndIndices$indices, is.numeric)))
-  return(varNdim - dropNdim)
-}
+# getVarAndIndices was replaced by nimbleModel::getVarIndsInfo for model[[v]].
+# It is kept here, commented out, for reference.
+# getVarAndIndices <- function(code) {
+#   if (is.character(code)) code <- parse(text = code, keep.source = FALSE)[[1]]
+#   if (length(code) > 1) {
+#     if (code[[1]] == "[") {
+#       varName <- code[[2]]
+#       indices <- as.list(code[-c(1, 2)])
+#     } else {
+#       stop(paste("Error:", deparse(code), "is a malformed node label."))
+#     }
+#   } else {
+#     varName <- code
+#     indices <- list()
+#   }
+#   list(varName = varName, indices = indices)
+# }
 
 determineNdimsFromNfproc <- function(modelExpr, varOrNodeExpr, nfProc) {
   allNDims <- lapply(nfProc$instances, function(x) {
@@ -57,7 +26,8 @@ determineNdimsFromNfproc <- function(modelExpr, varOrNodeExpr, nfProc) {
       stop(paste0("Problem accessing node or variable ", deparse(varOrNodeExpr), "."), call. = FALSE)
     }
     lab <- eval(varOrNodeExpr, envir = x)
-    if (length(lab) != 1) {
+    # A varRange/nodeRange is an R6 object (an environment), so length() is not the number of nodes.
+    if (!inherits(lab, "varRangeClass") && length(lab) != 1) {
       stop(
         paste0(
           "Length of ",
@@ -71,10 +41,114 @@ determineNdimsFromNfproc <- function(modelExpr, varOrNodeExpr, nfProc) {
         call. = FALSE
       )
     }
-    varAndIndices <- getVarAndIndices(lab)
-    determineNdimFromOneCase(model, varAndIndices)
+    nimbleModel::getVarIndsInfo(lab, model)$nDim
   })
   return(allNDims)
+}
+
+# Named arguments of model[[v, as = T]] and model[[v, flex = TRUE]].
+# Returns list(as = <T expression or NULL>, flex = <TRUE, FALSE or NULL if not given>).
+modelDoubleBracketArgs <- function(code) {
+  extra <- as.list(code)[-(1:3)]
+  ans <- list(as = NULL, flex = NULL)
+  if (!length(extra)) {
+    return(ans)
+  }
+  argNames <- names(extra)
+  if (is.null(argNames) || any(argNames == "") || !all(argNames %in% c("as", "flex"))) {
+    stop("In ", deparse(code), ": the only arguments allowed after the variable or node in ",
+      "model[[...]] are `as` and `flex`, and they must be named.",
+      call. = FALSE
+    )
+  }
+  if ("flex" %in% argNames) {
+    flex <- extra[["flex"]]
+    if (!(is.logical(flex) && length(flex) == 1 && !is.na(flex))) {
+      stop("In ", deparse(code), ": `flex` must be TRUE or FALSE.", call. = FALSE)
+    }
+    ans$flex <- flex
+  }
+  if ("as" %in% argNames) {
+    if (isFALSE(ans$flex)) {
+      stop("In ", deparse(code), ": `as` cannot be used with flex = FALSE (`as` implies flex = TRUE).",
+        call. = FALSE
+      )
+    }
+    ans$as <- extra[["as"]]
+  }
+  ans
+}
+
+# Checks for model[[v, flex = TRUE]] (without `as`), which is passed through to nCompiler's
+# obj[[name]]. That looks up a whole variable by name at run time, so v may be a run-time
+# value, but it must be a name with no indexing. A literal v, or a setup variable v, is
+# checked here; other v (e.g. a run-time argument) can only be checked at run time.
+checkFlexPassThroughNode <- function(nodeArg, code, nfProc) {
+  flexError <- function(what) {
+    stop("In ", deparse(code), ": model[[v, flex = TRUE]] needs v to be a variable name with no ",
+      "indexing, but ", what, ". For a block, use model[[v, as = T]].",
+      call. = FALSE
+    )
+  }
+  checkValue <- function(v, what) {
+    if (inherits(v, "varRangeClass")) flexError(paste0(what, " is a varRange"))
+    if (is.character(v)) {
+      if (length(v) != 1) flexError(paste0(what, " has length ", length(v)))
+      if (grepl("[", v, fixed = TRUE)) flexError(paste0(what, " is \"", v, "\""))
+    }
+  }
+  if (is.character(nodeArg)) {
+    checkValue(nodeArg, "it")
+  } else if (is.name(nodeArg)) {
+    nodeName <- as.character(nodeArg)
+    for (inst in nfProc$instances) {
+      if (exists(nodeName, envir = inst, inherits = FALSE)) {
+        checkValue(get(nodeName, envir = inst, inherits = FALSE), paste0("setup variable `", nodeName, "`"))
+      }
+    }
+  }
+  invisible(NULL)
+}
+
+# The number of dimensions of the type T in model[[v, as = T]].
+# Model variables are double, and the result is a view into one, so T must be double.
+modelDoubleBracketAsNDim <- function(asExpr, code) {
+  sym <- try(eval(substitute(nCompiler:::type2symbol(T), list(T = asExpr))), silent = TRUE)
+  if (inherits(sym, "try-error")) {
+    stop("In ", deparse(code), ": could not interpret `as = ", deparse(asExpr), "` as a type.",
+      call. = FALSE
+    )
+  }
+  if (!identical(sym$type, "double")) {
+    stop("In ", deparse(code), ": `as` must be a double type (such as double(1)), since model ",
+      "variables are double. For another type, use nAs() on the result.",
+      call. = FALSE
+    )
+  }
+  sym$nDim
+}
+
+# For model[[v, as = T]] with a scalar T: check that the block given by `info` (from
+# nimbleModel::getVarIndsInfo) has one element and return one R index per dimension of the
+# variable, as make_scalarPtr_from_var_inds needs. A range of one (3:3) or a blank index of
+# a dimension of size 1 is allowed.
+varIndsInfoToScalarInds <- function(info, model) {
+  varInfo <- model$modelDef$varInfo[[info$varName]]
+  maxs <- varInfo$maxs
+  inds <- info$inds
+  if (!nrow(inds)) inds <- matrix(NA_integer_, nrow = length(maxs), ncol = 2)
+  start <- inds[, 1]
+  stop_ <- inds[, 2]
+  blank <- is.na(start)
+  single <- !blank & is.na(stop_)
+  extents <- ifelse(blank, maxs, ifelse(single, 1L, stop_ - start + 1L))
+  if (any(extents != 1)) {
+    stop("model[[v, as = T]] with a scalar type T needs a block with one element, but `",
+      info$varName, "` with these indices has extents ", paste(extents, collapse = ", "), ".",
+      call. = FALSE
+    )
+  }
+  as.integer(ifelse(blank, 1L, start))
 }
 
 #' @export
