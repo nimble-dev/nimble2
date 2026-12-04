@@ -107,6 +107,8 @@ setMethod(
 #     return(FALSE)
 # }
 
+# Registered as an S3 method so that length() and seq_along() give the number of elements.
+#' @export
 length.nimPointerList <- function(x, ...) {
   return(length(x$contentsList))
 }

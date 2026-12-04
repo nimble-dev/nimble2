@@ -131,3 +131,60 @@ test_that("nimbleFunctionVirtual works", {
   rm(useBase1, CuseBase1)
   gc()
 })
+
+test_that("length and seq_along work for a nimbleFunctionList", {
+  baseNF <- nimbleFunctionVirtual(
+    run = function(x = double()) {
+      returnType(double())
+    }
+  )
+  dA <- nimbleFunction(
+    contains = baseNF, setup = TRUE,
+    run = function(x = double()) {
+      return(x + 1)
+      returnType(double())
+    }
+  )
+  dB <- nimbleFunction(
+    contains = baseNF, setup = TRUE,
+    run = function(x = double()) {
+      return(x * 10)
+      returnType(double())
+    }
+  )
+  useList <- nimbleFunction(
+    setup = function() {
+      L <- nimbleFunctionList(baseNF)
+      L[[1]] <- dA()
+      L[[2]] <- dB()
+      L[[3]] <- dA()
+    },
+    run = function(x = double()) {
+      for (i in seq_along(L)) x <- L[[i]]$run(x)
+      return(x)
+      returnType(double())
+    },
+    methods = list(
+      getLength = function() {
+        return(length(L))
+        returnType(integer())
+      },
+      loopLength = function(x = double()) {
+        for (i in 1:length(L)) x <- L[[i]]$run(x)
+        return(x)
+        returnType(double())
+      }
+    )
+  )
+  obj <- useList()
+  expect_equal(length(obj$L), 3)
+  expect_equal(obj$getLength(), 3)
+  expect_equal(obj$run(1), (1 + 1) * 10 + 1)
+  expect_equal(obj$loopLength(1), (1 + 1) * 10 + 1)
+  Cobj <- compileNimble(obj)
+  expect_equal(Cobj$getLength(), 3)
+  expect_equal(Cobj$run(1), (1 + 1) * 10 + 1)
+  expect_equal(Cobj$loopLength(1), (1 + 1) * 10 + 1)
+  rm(obj, Cobj)
+  gc()
+})

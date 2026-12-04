@@ -216,8 +216,11 @@ symbolModel <-
     public =
       list(
         initialize = function(...) {
+          # overloadDefs are copied from the base class, as resolveSym would do for a usual nClass symbol.
+          # At the time of writing modelBase_nClass has none (NULL), but this will pick up any future additions.
           super$initialize(
             NCgenerator = nimbleModel:::modelBase_nClass,
+            overloadDefs = nCompiler:::NCinternals(nimbleModel:::modelBase_nClass)$compileInfo$overloadDefs,
             ...
           )
           ## type == 'local' means it is defined in setupCode and so will need to have an object and be built
@@ -234,8 +237,11 @@ symbolModelValues <-
     public =
       list(
         initialize = function(...) {
+          # overloadDefs (e.g. resize, getsize) are copied from the base class,
+          # as resolveSym would do for a usual nClass symbol.
           super$initialize(
             NCgenerator = nimbleModel:::modelValuesBase_nClass,
+            overloadDefs = nCompiler:::NCinternals(nimbleModel:::modelValuesBase_nClass)$compileInfo$overloadDefs,
             ...
           )
         }
