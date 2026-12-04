@@ -1,4 +1,3 @@
-# library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 nCompiler::nOptions(pause_after_writing_files = FALSE)
 
@@ -20,7 +19,7 @@ make_test_model <- function() {
     mu ~ dnorm(0, 1)
     for (i in 1:3) y[i] ~ dnorm(mu, 1)
   })
-  nimbleModel::nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
+  nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
 }
 foo <- nimbleFunction(
   setup = function(m_, node) {},
@@ -54,16 +53,16 @@ test_that("nimble usage pattern: compileNimble(m) then compileNimble(algo, proje
   expect_equal(comp$run(), 6)
   expect_equal(nCompiler::value(cm, "mu"), 6)
   # The project can be found from any of the objects, compiled or not.
-  proj <- nimble2:::getNimbleProject(m)
+  proj <- getNimbleProject(m)
   expect_true(inherits(proj, "nimbleProjectClass"))
-  expect_identical(nimble2:::getNimbleProject(cm), proj)
-  expect_identical(nimble2:::getNimbleProject(algo), proj)
-  expect_identical(nimble2:::getNimbleProject(comp), proj)
+  expect_identical(getNimbleProject(cm), proj)
+  expect_identical(getNimbleProject(algo), proj)
+  expect_identical(getNimbleProject(comp), proj)
   # project can be given as a compiled object or a nimbleFunction instance
   algo2 <- foo(m, "mu")
   comp2 <- compileNimble(algo2, project = cm)
   expect_equal(comp2$run(), 6)
-  expect_identical(nimble2:::getNimbleProject(comp2), proj)
+  expect_identical(getNimbleProject(comp2), proj)
   rm(cm, comp, comp2)
   gc()
 })
@@ -71,15 +70,15 @@ test_that("nimble usage pattern: compileNimble(m) then compileNimble(algo, proje
 test_that("without a project argument, a new project is used", {
   m <- make_test_model()
   cm <- compileNimble(m)
-  proj <- nimble2:::getNimbleProject(m)
+  proj <- getNimbleProject(m)
   n0 <- nCompile_call_counter$n
   cm2 <- compileNimble(m)
   expect_equal(nCompile_call_counter$n, n0 + 1) # an independent compiled copy
   expect_false(identical(cm, cm2))
-  proj2 <- nimble2:::getNimbleProject(m) # the most recent project
+  proj2 <- getNimbleProject(m) # the most recent project
   expect_false(identical(proj2, proj))
-  expect_identical(nimble2:::getNimbleProject(cm), proj)
-  expect_identical(nimble2:::getNimbleProject(cm2), proj2)
+  expect_identical(getNimbleProject(cm), proj)
+  expect_identical(getNimbleProject(cm2), proj2)
   nCompiler::value(cm2, "mu") <- 2
   expect_equal(nCompiler::value(cm, "mu"), 0.5)
   # A nimbleFunction using m in setup code gets its own compiled copy of m.
@@ -103,16 +102,16 @@ test_that("with a project argument, objects compiled in another project get inde
   m2 <- make_test_model()
   cm1 <- compileNimble(m1)
   cm2 <- compileNimble(m2)
-  proj1 <- nimble2:::getNimbleProject(m1)
-  proj2 <- nimble2:::getNimbleProject(m2)
+  proj1 <- getNimbleProject(m1)
+  proj2 <- getNimbleProject(m2)
   cm1_copy <- compileNimble(m1, project = m2)
   expect_false(identical(cm1_copy, cm1))
-  expect_identical(nimble2:::getNimbleProject(cm1_copy), proj2)
-  expect_identical(nimble2:::getNimbleProject(cm1), proj1)
-  expect_identical(nimble2:::getNimbleProject(m1), proj2) # the most recent project
+  expect_identical(getNimbleProject(cm1_copy), proj2)
+  expect_identical(getNimbleProject(cm1), proj1)
+  expect_identical(getNimbleProject(m1), proj2) # the most recent project
   nCompiler::value(cm1_copy, "mu") <- 2
   expect_equal(nCompiler::value(cm1, "mu"), 0.5)
-  expect_error(nimble2:::getNimbleProject(foo(m1, "mu"), stopOnNull = TRUE), "Cannot determine a nimbleProject")
+  expect_error(getNimbleProject(foo(m1, "mu"), stopOnNull = TRUE), "Cannot determine a nimbleProject")
   rm(cm1, cm2, cm1_copy)
   gc()
 })
@@ -124,18 +123,18 @@ test_that("with legacy_nimble = TRUE, compiled models are shared", {
   expect_true(nimbleModel::getNimbleModelOption("legacy_nimble")) # one setting for both packages
   m <- make_test_model()
   cm <- compileNimble(m)
-  proj <- nimble2:::getNimbleProject(m)
+  proj <- getNimbleProject(m)
   # Without a project argument, the project of the model used in setup code is used.
   algo <- bar(m, "mu", 2)
   comp <- compileNimble(algo)
-  expect_identical(nimble2:::getNimbleProject(comp), proj)
+  expect_identical(getNimbleProject(comp), proj)
   expect_equal(comp$run(), 1)
   expect_equal(nCompiler::value(cm, "mu"), 1) # the same compiled model
   # A project argument different from the model's project is not used (with a note).
   algo2 <- bar(m, "mu", 2)
   new_proj <- nimble2:::nimbleProjectClass$new()
-  expect_message(comp2 <- compileNimble(algo2, project = new_proj), "legacy_nimble")
-  expect_identical(nimble2:::getNimbleProject(comp2), proj)
+  expect_output(comp2 <- compileNimble(algo2, project = new_proj), "legacy_nimble")
+  expect_identical(getNimbleProject(comp2), proj)
   expect_equal(comp2$run(), 2)
   expect_equal(nCompiler::value(cm, "mu"), 2)
   # Models compiled in different projects can't be shared together.
@@ -150,16 +149,16 @@ test_that("reset = TRUE compiles the inputs in a new project", {
   m <- make_test_model()
   algo <- foo(m, "mu")
   comp <- compileNimble(algo, m)
-  proj <- nimble2:::getNimbleProject(m)
+  proj <- getNimbleProject(m)
   expect_error(compileNimble(algo, m, project = m, reset = TRUE), "should not be provided")
   n0 <- nCompile_call_counter$n
   comp_reset <- compileNimble(algo, m, reset = TRUE)
   expect_equal(nCompile_call_counter$n, n0 + 1)
-  proj_reset <- nimble2:::getNimbleProject(m)
+  proj_reset <- getNimbleProject(m)
   expect_false(identical(proj_reset, proj))
-  expect_identical(nimble2:::getNimbleProject(algo), proj_reset)
-  expect_identical(nimble2:::getNimbleProject(comp_reset$m), proj_reset)
-  expect_identical(nimble2:::getNimbleProject(comp$m), proj) # old compiled objects keep their project
+  expect_identical(getNimbleProject(algo), proj_reset)
+  expect_identical(getNimbleProject(comp_reset$m), proj_reset)
+  expect_identical(getNimbleProject(comp$m), proj) # old compiled objects keep their project
   expect_false(identical(comp_reset$m, comp$m)) # the model was compiled again
   nCompiler::value(comp_reset$m, "mu") <- 4
   expect_equal(comp_reset$algo$run(), 4)
@@ -203,18 +202,18 @@ test_that("reset = TRUE compiles the inputs in a new project", {
 test_that("a project and its registry entries are garbage collected when its objects are gone", {
   skip("Known leak once a nimbleFunction class is compiled; see the comment above this test.")
   gc()
-  size0 <- nimble2:::nimbleProject_registry_size()
+  size0 <- nimbleProject_registry_size()
   compile_and_drop <- function() {
     m <- make_test_model()
     algo <- foo(m, "mu")
     comp <- compileNimble(algo, m)
     # algo, m and their compiled counterparts
-    expect_equal(nimble2:::nimbleProject_registry_size(), size0 + 4)
+    expect_equal(nimbleProject_registry_size(), size0 + 4)
     invisible(NULL)
   }
   compile_and_drop()
   gc()
-  expect_equal(nimble2:::nimbleProject_registry_size(), size0)
+  expect_equal(nimbleProject_registry_size(), size0)
 })
 
 suppressMessages(untrace("nCompile", where = asNamespace("nCompiler")))

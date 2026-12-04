@@ -196,7 +196,7 @@ symbolInstrList <-
         # In this case, resolveSym won't do because we want to see the nList as a declaration.
         # build_nCgenerator_impl checks any symbols in the nimbleFunction symbolTable and
         # replaced with any declaration fields like the following:
-        declaration = "nimbleModel:::instrList_nClass()",
+        declaration = "nimbleModel::instrList_nClass()",
         initialize = function(...) {
           super$initialize(
             ...
@@ -217,7 +217,7 @@ symbolModel <-
       list(
         initialize = function(...) {
           super$initialize(
-            NCgenerator = nimbleModel:::modelBase_nClass,
+            NCgenerator = nimbleModel::modelBase_nClass,
             ...
           )
           ## type == 'local' means it is defined in setupCode and so will need to have an object and be built
@@ -235,7 +235,7 @@ symbolModelValues <-
       list(
         initialize = function(...) {
           super$initialize(
-            NCgenerator = nimbleModel:::modelValuesBase_nClass,
+            NCgenerator = nimbleModel::modelValuesBase_nClass,
             ...
           )
         }

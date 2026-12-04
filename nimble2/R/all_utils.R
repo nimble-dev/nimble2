@@ -1,3 +1,5 @@
+#' @import nCompiler
+
 ## Sequential label generation system:
 ## labelFunctionMetaCreator returns a function that returns a function.
 ## labelFunctionMetaCreator is only called once, immediately below, to create labelFunctionCreator
@@ -41,11 +43,6 @@ resetLabelFunctionCreators <- function() {
   for (i in allLabelFunctionCreators) {
     i(reset = TRUE)
   }
-}
-
-#' @export
-messageIfVerbose <- function(...) {
-  if (getNimbleOption("verbose")) message(...)
 }
 
 # Determine if a piece of code contains a '['

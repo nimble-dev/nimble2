@@ -1,4 +1,3 @@
-# library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 nCompiler::nOptions(pause_after_writing_files = FALSE)
 
@@ -12,7 +11,7 @@ suppressMessages(trace("nCompile",
 ))
 
 test_that("RCfunction compiled twice in a project is not recompiled", {
-  proj <- nimble2:::nimbleProjectClass$new()
+  proj <- nimble2:::nimbleProjectClass$new() # Not clear why testthat operations can't find private member.
   rc1 <- nimbleFunction(run = function(x = double()) {
     return(x + 1)
     returnType(double())
@@ -32,7 +31,7 @@ test_that("model compiled twice in a project returns the same compiled model", {
     mu ~ dnorm(0, 1)
     for (i in 1:3) y[i] ~ dnorm(mu, 1)
   })
-  m <- nimbleModel::nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
+  m <- nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
   n0 <- nCompile_call_counter$n
   cm <- compileNimble(m, project = proj)
   nCompiler::value(cm, "mu") <- 2.5
@@ -53,7 +52,7 @@ make_test_model <- function() {
     mu ~ dnorm(0, 1)
     for (i in 1:3) y[i] ~ dnorm(mu, 1)
   })
-  nimbleModel::nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
+  nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
 }
 foo <- nimbleFunction(
   setup = function(m_, node) {},
@@ -130,8 +129,8 @@ test_that("a new instance of an already compiled nimbleFunction generator reuses
   nCompiler::value(comp$m, "mu") <- 4
   expect_equal(comp4$run(), 4)
   expect_equal(comp$obj$run(), 4)
-  expect_identical(nimble2:::getNimbleProject(obj2), proj)
-  expect_identical(nimble2:::getNimbleProject(comp2), proj)
+  expect_identical(getNimbleProject(obj2), proj)
+  expect_identical(getNimbleProject(comp2), proj)
   # Results of the new setup code are dropped after populating.
   expect_length(proj$NFgens[[1]]$newSetupEnvs, 0)
   rm(comp, comp2)

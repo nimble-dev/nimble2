@@ -1,5 +1,3 @@
-library(testthat)
-library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 
 BROWSE_COMPILE_NIMBLE <- FALSE
@@ -16,7 +14,7 @@ test_that("compileNimble works with model and nimbleFunction", {
   inits <- list(tau = 25, mu = 0)
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
 
   nf <- nimbleFunction(
@@ -50,7 +48,7 @@ test_that("compileNimble works with nimbleFunction using model$calculate", {
   inits <- list(tau = 25, mu = 0)
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
   nodes <- m$getDependencies("mu")
   nf <- nimbleFunction(
@@ -106,7 +104,7 @@ test_that("compileNimble works with nimbleFunction using model$simulate", {
   inits <- list(tau = 25, mu = 0)
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
   nodes <- m$getDependencies("mu")
   nf <- nimbleFunction(
@@ -160,7 +158,7 @@ test_that("compileNimble works with nimbleFunction using model$calculateDiff and
   inits <- list(tau = 25, mu = 0)
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
   nodes <- m$getDependencies("mu")
   nf <- nimbleFunction(
@@ -231,7 +229,7 @@ test_that("basic getParam and getBound works", {
   inits <- list(tau = 25, mu = 0)
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
   m$calculate()
 
@@ -283,7 +281,7 @@ test_that("getParam works for vector and matrix parameters, compiled", {
     mu = mu, P = P, alpha = c(1, 2, 3), p = c(.2, .3, .5),
     x = matrix(1:6, 2), W = 2 * P, z = c(.2, .3, .5), k = 2
   )
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, returnClass = TRUE)
   m <- mclass$new()
   m$calculate()
 
@@ -351,7 +349,7 @@ test_that("model$calculate(), calculateDiff(), getLogProb() and simulate() with 
   constants <- list(s = 2)
   data <- list(y = c(0.5, -1, 2))
   inits <- list(mu = 0.2, x = c(0.1, -0.3, 1, 2))
-  mclass <- nimbleModel::nimbleModel(code, constants = constants, data = data, inits = inits, returnClass = TRUE)
+  mclass <- nimbleModel(code, constants = constants, data = data, inits = inits, returnClass = TRUE)
   m <- mclass$new()
   nf <- nimbleFunction(
     setup = function(model) {},

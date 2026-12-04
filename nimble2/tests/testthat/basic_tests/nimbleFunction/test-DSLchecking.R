@@ -3,7 +3,7 @@
 
 test_that("basic DSL checking tools work", {
   # see also some nimble tests
-  findMethodsInRcode <- nimble2:::findMethodsInRcode
+  findMethodsInRcode <- nimble2:::findMethodsInRcode # Not clear why testthat is not makng private members available here.
 
   # The key code recursion tool used to find what
   # look like method names to avoid flagging them as

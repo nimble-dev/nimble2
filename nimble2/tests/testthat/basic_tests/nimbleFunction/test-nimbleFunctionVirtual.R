@@ -76,7 +76,7 @@ test_that("nimbleFunctionVirtual works", {
 
   ## message capturing in testthat is a pain
   ## Check for warnings: foo was required but not provided
-  res <- capture_messages(dNFc <- nimbleFunction(
+  res <- capture_output(dNFc <- nimbleFunction(
     contains = baseNF,
     setup = TRUE,
     run = function(x = double()) {
@@ -84,10 +84,10 @@ test_that("nimbleFunctionVirtual works", {
       returnType(double())
     }
   ))
-  expect_true(grepl("[Warning]", res))
+  expect_true(grepl("WARN", res))
 
   ## Check for no warning: run is required but defaults to function(){}, so no warning is issued
-  res <- capture_messages(
+  res <- capture_output(
     dNFc <- nimbleFunction(
       contains = baseNF,
       setup = TRUE,
@@ -99,7 +99,7 @@ test_that("nimbleFunctionVirtual works", {
       )
     )
   )
-  expect_identical(res, character())
+  expect_identical(res, "")
 
   useBase <- nimbleFunction(
     setup = function() {

@@ -8,8 +8,7 @@ Authors@R: c(
     person("Christopher", "Paciorek", , "paciorek@stat.berkeley.edu", role = c("aut", "cre"))
     )
 Depends:
-    R (>= 4.6.0),
-    nCompiler
+    R (>= 4.6.0), nCompiler
 Imports:
     R6,nimbleModel,methods
 Suggests:

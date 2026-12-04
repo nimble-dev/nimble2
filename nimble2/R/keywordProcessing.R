@@ -223,9 +223,9 @@ getParam_keywordInfo <- keywordInfoClass(
     modelObj <- eval(code$model, envir = nfProc$instances[[1]])
     nodeObj <- eval(nodeFunVec_ArgList$nodes, envir = nfProc$instances[[1]]) # without any [i]
     paramObj <- eval(code$param, envir = nfProc$instances[[1]])
-    nodeRange <- nimbleModel:::getNodes(modelObj, nodeObj)
+    nodeRange <- nimbleModel::getNodes(modelObj, nodeObj)
     dist <- modelObj$getDistribution(nodeRange[[1]])
-    distInfo <- nimbleModel:::getDistributionInfo(dist)
+    distInfo <- nimbleModel::getDistributionInfo(dist)
     paramType <- distInfo$types[[paramObj]]
     nDim <- paramType$nDim
     targetType <- paste0("double(", nDim, ")")
@@ -780,7 +780,7 @@ nimCopy_keywordInfo <- keywordInfoClass(
       # No nodes means all variables of from (including or only logProb variables, per
       # logProb and logProbOnly), which then need no logProb expansion. See nimbleModel's nimCopy.R.
       from_ArgList$nodes <- substitute(
-        nimbleModel:::nimCopy_allVars(FROM, LOGPROB, LOGPROBONLY),
+        nimbleModel::nimCopy_allVars(FROM, LOGPROB, LOGPROBONLY),
         list(FROM = code$from, LOGPROB = logProb, LOGPROBONLY = logProbOnly)
       )
       from_ArgList$logProb <- from_ArgList$logProbOnly <- FALSE
@@ -1798,7 +1798,7 @@ multiCopier_setupCodeTemplate <- setupCodeTemplate(
   #   list("nimbleModel:::multiCopier_nClass()") |> setNames(fieldName)
   # },
   # Move makeCopierList to nimbleModel
-  setupCodeTemplate = quote(ACCESSNAME <- nimbleModel:::makeMultiCopier(
+  setupCodeTemplate = quote(ACCESSNAME <- nimbleModel::makeMultiCopier(
     source = SOURCE,
     nodes = NODES,
     sourceType = SOURCETYPE,
@@ -1971,7 +1971,7 @@ nodeInstrList_SetupTemplate <- setupCodeTemplate(
     ))
   },
   setupCodeTemplate = quote(
-    INSTRLISTNAME <- nimbleModel:::makeInstrList(
+    INSTRLISTNAME <- nimbleModel::makeInstrList(
       model = MODEL,
       input = NODES,
       # wrtNodes = WRTNODES,
@@ -2007,7 +2007,7 @@ allNodesInstrList_SetupTemplate <- setupCodeTemplate(
     ))
   },
   setupCodeTemplate = quote(
-    INSTRLISTNAME <- nimbleModel:::makeAllNodesInstrList(
+    INSTRLISTNAME <- nimbleModel::makeAllNodesInstrList(
       model = MODEL,
       includeData = INCLUDEDATA
     )
@@ -2037,7 +2037,7 @@ valuesNodeCheck_SetupTemplate <- setupCodeTemplate(
     ))
   },
   setupCodeTemplate = quote(
-    nimbleModel:::check_values_node_input(
+    nimbleModel::check_values_node_input(
       model = MODEL,
       nodes = NODES
     )
@@ -2195,7 +2195,7 @@ singleVarAccess_SetupTemplate <- setupCodeTemplate(
   }
 )
 
-singleModelIndexAccess_SetupTemplate <- nimble2:::setupCodeTemplate(
+singleModelIndexAccess_SetupTemplate <- setupCodeTemplate(
   makeID = function(argList, ...) {
     Rname2CppName(deparse(argList$code))
   },
@@ -2234,7 +2234,7 @@ singleModelIndexAccess_SetupTemplate <- nimble2:::setupCodeTemplate(
     baseName <- makeID(argList, ...)
     scalar_node_ptr_name <- paste0(baseName, "_nodePtr")
     #     inds_name <- paste0(baseName, "_inds")
-    newSym <- nimble2:::symbolDptr$new()
+    newSym <- symbolDptr$new()
     #     list(newSym, "integerVector") |> setNames(c(scalar_node_ptr_name, inds_name))
     list(newSym) |> setNames(c(scalar_node_ptr_name))
   },
@@ -2255,7 +2255,7 @@ singleModelIndexAccess_SetupTemplate <- nimble2:::setupCodeTemplate(
   }
 )
 
-map_SetupTemplate <- nimble2:::setupCodeTemplate(
+map_SetupTemplate <- setupCodeTemplate(
   # This case handles m[[v]] where v is a variable name.
   makeID = function(argList, ...) {
     Rname2CppName(deparse(argList$code))
@@ -2272,7 +2272,7 @@ map_SetupTemplate <- nimble2:::setupCodeTemplate(
     VARANDINDICES <- nimbleModel::getVarIndsInfo(NODEVARNAME, MODEL)
     VARNAME_EXPR
     INDSNAME <- VARANDINDICES$inds |>
-      nimble2:::setNimType(list(nDim = 2, type = "integer"))
+      setNimType(list(nDim = 2, type = "integer"))
     NULL
   }),
   makeSetupCodeSubList = function(setupNames, argList, ...) {
@@ -2297,7 +2297,7 @@ map_SetupTemplate <- nimble2:::setupCodeTemplate(
   makeFields = function(argList, ...) {
     baseName <- makeID(argList, ...)
     STMname <- paste0(baseName, "_STM")
-    newSym <- nCompiler:::type2symbol(double(nDim = argList$nDim, isBlockRef = TRUE, interface = FALSE))
+    newSym <- nCompiler::type2symbol(double(nDim = argList$nDim, isBlockRef = TRUE, interface = FALSE))
     list(newSym) |> setNames(c(STMname))
   },
   initCodeTemplate = quote({
@@ -2328,7 +2328,7 @@ map_SetupTemplate <- nimble2:::setupCodeTemplate(
   }
 )
 
-singleModelValuesAccessor_SetupTemplate <- nimble2:::setupCodeTemplate(
+singleModelValuesAccessor_SetupTemplate <- setupCodeTemplate(
   makeID = function(argList, ...) {
     Rname2CppName(deparse(argList$code))
   },
