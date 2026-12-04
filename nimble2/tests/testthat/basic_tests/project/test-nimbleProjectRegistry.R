@@ -19,7 +19,7 @@ make_test_model <- function() {
     mu ~ dnorm(0, 1)
     for (i in 1:3) y[i] ~ dnorm(mu, 1)
   })
-  nimbleModel::nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
+  nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
 }
 foo <- nimbleFunction(
   setup = function(m_, node) {},
@@ -132,8 +132,8 @@ test_that("with legacy_nimble = TRUE, compiled models are shared", {
   expect_equal(nCompiler::value(cm, "mu"), 1) # the same compiled model
   # A project argument different from the model's project is not used (with a note).
   algo2 <- bar(m, "mu", 2)
-  new_proj <- nimbleProjectClass$new()
-  expect_message(comp2 <- compileNimble(algo2, project = new_proj), "legacy_nimble")
+  new_proj <- nimble2:::nimbleProjectClass$new()
+  expect_output(comp2 <- compileNimble(algo2, project = new_proj), "legacy_nimble")
   expect_identical(getNimbleProject(comp2), proj)
   expect_equal(comp2$run(), 2)
   expect_equal(nCompiler::value(cm, "mu"), 2)

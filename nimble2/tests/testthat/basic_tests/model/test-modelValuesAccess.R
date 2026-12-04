@@ -39,7 +39,7 @@ test_that("basic modelValues access works", {
   # undebug(nCompiler:::new.loadedObjectEnv_full)
   cfoo1 <- compileNimble(foo1)
 
-  derived_class_ID <- nimbleModel:::modelValues(varInfo, .ID = TRUE)
+  derived_class_ID <- nimbleModel::modelValues(varInfo, .ID = TRUE)
   expect_true(inherits(foo1$mv, "modelValues"))
   expect_true(inherits(foo1$mv, derived_class_ID))
 

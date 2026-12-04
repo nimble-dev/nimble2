@@ -25,15 +25,15 @@ test_that("basic nimCopy works", {
   )
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
 
-  ## test <- nimbleModel:::modelValues(m)
+  ## test <- :modelValues(m)
   ## obj <- test$new()
 
   nf <- nimbleFunction(
     setup = function(model, nodes) {
-      mvClass <- nimbleModel:::modelValues(model)
+      mvClass <- modelValues(model)
       mv <- mvClass$new()
       mv$resize(2)
     },
@@ -84,7 +84,7 @@ test_that("nimCopy with nodesTo, logProb, logProbOnly and missing nodes matches 
     w <- mu + 1
   })
   make_model <- function() {
-    m <- nimbleModel::nimbleModel(code,
+    m <- nimbleModel(code,
       data = list(y = matrix(1:12, 3)),
       inits = list(mu = 0.2, x = 1:3), returnClass = TRUE
     )$new()
@@ -93,7 +93,7 @@ test_that("nimCopy with nodesTo, logProb, logProbOnly and missing nodes matches 
   }
   nf <- nimbleFunction(
     setup = function(model, nodes) {
-      mv <- nimbleModel:::modelValues(model)$new()
+      mv <- modelValues(model)$new()
       mv$resize(3)
     },
     methods = list(

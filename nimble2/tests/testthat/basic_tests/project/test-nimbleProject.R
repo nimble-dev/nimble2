@@ -31,7 +31,7 @@ test_that("model compiled twice in a project returns the same compiled model", {
     mu ~ dnorm(0, 1)
     for (i in 1:3) y[i] ~ dnorm(mu, 1)
   })
-  m <- nimbleModel::nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
+  m <- nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
   n0 <- nCompile_call_counter$n
   cm <- compileNimble(m, project = proj)
   nCompiler::value(cm, "mu") <- 2.5
@@ -52,7 +52,7 @@ make_test_model <- function() {
     mu ~ dnorm(0, 1)
     for (i in 1:3) y[i] ~ dnorm(mu, 1)
   })
-  nimbleModel::nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
+  nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
 }
 foo <- nimbleFunction(
   setup = function(m_, node) {},

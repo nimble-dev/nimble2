@@ -13,7 +13,7 @@ test_that("math functions in model code give the same results compiled and uncom
     y ~ dbern(p)
   })
   S <- matrix(c(2, 0.5, 0.5, 1), 2)
-  mclass <- nimbleModel::nimbleModel(code,
+  mclass <- nimbleModel(code,
     constants = list(mu = c(0, 0)), data = list(y = 1, S = S),
     inits = list(a = 0.5, v = c(1, 2)), returnClass = TRUE
   )

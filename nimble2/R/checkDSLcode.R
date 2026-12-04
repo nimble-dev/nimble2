@@ -35,7 +35,7 @@ nf_checkDSLcode <- function(code, methodNames, setupVarNames, args, where = NULL
     nimKeyWords,
     methodNames,
     setupVarNames,
-    nCompiler::nKeyWords
+    nKeyWords
   )
   calls <- setdiff(
     all.names(code),

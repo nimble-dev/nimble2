@@ -1,4 +1,3 @@
-library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 
 test_that("math functions work in nimbleFunctions, uncompiled and compiled", {
