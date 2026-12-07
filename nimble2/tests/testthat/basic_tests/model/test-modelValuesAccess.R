@@ -67,3 +67,41 @@ test_that("basic modelValues access works", {
   rm(cfoo1)
   gc()
 })
+
+test_that("resize and getsize of a modelValues work in compiled run code", {
+  code <- nimbleModel::nimbleCode({
+    mu ~ dnorm(0, 1)
+    for (i in 1:3) y[i] ~ dnorm(mu, 1)
+  })
+  m <- nimbleModel::nimbleModel(code, inits = list(mu = 0, y = 1:3))
+  nf <- nimbleFunction(
+    setup = function(model) {
+      mv <- nimbleModel:::modelValues(model)$new()
+    },
+    run = function(n = integer()) {
+      resize(mv, n)
+      return(getsize(mv))
+      returnType(integer())
+    },
+    methods = list(
+      fill = function() {
+        for (i in 1:getsize(mv)) mv["mu", i] <- i
+      },
+      getMu = function(i = integer()) {
+        return(mv["mu", i])
+        returnType(double())
+      }
+    )
+  )
+  obj <- nf(m)
+  expect_equal(obj$run(4), 4)
+  comp <- compileNimble(obj, m)
+  Cobj <- comp$obj
+  expect_equal(Cobj$run(5), 5)
+  Cobj$fill()
+  expect_equal(Cobj$getMu(5), 5)
+  expect_equal(Cobj$run(2), 2)
+  expect_equal(Cobj$getMu(2), 2)
+  rm(obj, Cobj, comp)
+  gc()
+})

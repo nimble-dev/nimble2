@@ -15,6 +15,8 @@ otherDSLcalls <- c(
   "returnType",
   "seq_along",
   "double",
+  "integer", # Keywords in returnType(...) are not replaced, so these are checked as given.
+  "logical",
   "character",
   "rankSample",
   "new",
@@ -111,9 +113,18 @@ nf_changeNimKeywordsOne <- function(code, first = FALSE) {
       }
     }
   } else if (length(code) > 1) {
-    for (i in seq_along(code)) {
-      if (!is.null(code[[i]])) {
-        code[[i]] <- nf_changeNimKeywordsOne(code[[i]], first = i == 1)
+    code1 <- code[[1]]
+    # Don't change keywords inside returnType statement, e.g, keep returnType(integer()) as is.
+    isReturnType <- if(length(code1) == 1) {
+      as.character(code1) == "returnType"
+    } else {
+      FALSE
+    }
+    if(!isReturnType) {
+      for (i in seq_along(code)) {
+        if (!is.null(code[[i]])) {
+          code[[i]] <- nf_changeNimKeywordsOne(code[[i]], first = i == 1)
+        }
       }
     }
   }

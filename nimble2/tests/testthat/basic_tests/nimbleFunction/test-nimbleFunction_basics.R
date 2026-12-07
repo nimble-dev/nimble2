@@ -69,3 +69,37 @@ test_that("nimbleFunction containing another nimbleFunction compiles and works",
   rm(cnf)
   gc()
 })
+
+test_that("integer and logical return types compile and work", {
+  # No "possible use of R functions" note for integer() or logical() in returnType().
+  expect_no_message(nf <- nimbleFunction(
+    setup = TRUE,
+    run = function(n = integer()) {
+      x <- integer(n)
+      x[1] <- 7L
+      return(x)
+      returnType(integer(1))
+    },
+    methods = list(
+      getInt = function() {
+        returnType(integer())
+        return(3L)
+      },
+      isBig = function(v = double()) {
+        return(v > 2)
+        returnType(logical())
+      }
+    )
+  ))
+  expect_no_message(obj <- nf())
+  expect_equal(obj$run(3), c(7L, 0L, 0L))
+  expect_equal(obj$getInt(), 3L)
+  expect_identical(obj$isBig(5), TRUE)
+  Cobj <- compileNimble(obj)
+  expect_equal(Cobj$run(3), c(7L, 0L, 0L))
+  expect_equal(Cobj$getInt(), 3L)
+  expect_identical(Cobj$isBig(5), TRUE)
+  expect_identical(Cobj$isBig(1), FALSE)
+  rm(obj, Cobj)
+  gc()
+})
