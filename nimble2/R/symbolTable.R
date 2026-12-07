@@ -196,7 +196,7 @@ symbolInstrList <-
         # In this case, resolveSym won't do because we want to see the nList as a declaration.
         # build_nCgenerator_impl checks any symbols in the nimbleFunction symbolTable and
         # replaced with any declaration fields like the following:
-        declaration = "nimbleModel:::instrList_nClass()",
+        declaration = "nimbleModel::instrList_nClass()",
         initialize = function(...) {
           super$initialize(
             ...
@@ -219,8 +219,8 @@ symbolModel <-
           # overloadDefs are copied from the base class, as resolveSym would do for a usual nClass symbol.
           # At the time of writing modelBase_nClass has none (NULL), but this will pick up any future additions.
           super$initialize(
-            NCgenerator = nimbleModel:::modelBase_nClass,
-            overloadDefs = nCompiler:::NCinternals(nimbleModel:::modelBase_nClass)$compileInfo$overloadDefs,
+            NCgenerator = nimbleModel::modelBase_nClass,
+            overloadDefs = nCompiler:::NCinternals(nimbleModel::modelBase_nClass)$compileInfo$overloadDefs,
             ...
           )
           ## type == 'local' means it is defined in setupCode and so will need to have an object and be built
@@ -240,8 +240,8 @@ symbolModelValues <-
           # overloadDefs (e.g. resize, getsize) are copied from the base class,
           # as resolveSym would do for a usual nClass symbol.
           super$initialize(
-            NCgenerator = nimbleModel:::modelValuesBase_nClass,
-            overloadDefs = nCompiler:::NCinternals(nimbleModel:::modelValuesBase_nClass)$compileInfo$overloadDefs,
+            NCgenerator = nimbleModel::modelValuesBase_nClass,
+            overloadDefs = nCompiler:::NCinternals(nimbleModel::modelValuesBase_nClass)$compileInfo$overloadDefs,
             ...
           )
         }

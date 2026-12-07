@@ -156,7 +156,7 @@ test_that("nimbleList works: scenario 7", {
   })
   inits <- list(tau = 25, mu = 0)
   data <- list(y = rnorm(5))
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
   m$calculate()
   nodes <- m$getDependencies("mu")

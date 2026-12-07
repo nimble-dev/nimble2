@@ -1,5 +1,3 @@
-library(testthat)
-library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 
 BROWSE_COMPILE_NIMBLE <- FALSE
@@ -17,7 +15,7 @@ test_that("nimbleFunction with setup code compiles and works", {
     check = FALSE
   )
   expect_false(is.nf(nf))
-  expect_true(nimble2:::is.nfGenerator(nf))
+  expect_true(is.nfGenerator(nf))
   nf1 <- nf()
   expect_true(is.nf(nf1))
   expect_equal(nf1$run(1:3), 2 * (1:3))

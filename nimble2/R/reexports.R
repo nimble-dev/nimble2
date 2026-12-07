@@ -60,3 +60,15 @@ nimbleModel::calc_dwishAltParams
 #' @export
 #' @importFrom nimbleModel nimCopy
 nimbleModel::nimCopy
+
+#' @export
+#' @importFrom nimbleModel registerDistributions
+nimbleModel::registerDistributions
+
+#' @export
+#' @importFrom nimbleModel deregisterDistributions
+nimbleModel::deregisterDistributions
+
+#' @export
+#' @importFrom nimbleModel matrix2mv
+nimbleModel::matrix2mv

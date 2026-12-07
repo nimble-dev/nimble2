@@ -204,7 +204,6 @@ nimOptimMethod(
     checkNimbleFunction = TRUE,
     # checkDuplicateNodeDefinitions = TRUE,
     # precleanCompilation = TRUE,
-    verbose = TRUE,
     # verboseErrors = FALSE,
     #
     showCompilerOutput = FALSE,
@@ -256,10 +255,11 @@ nimOptimMethod(
 # so there is one setting for both packages.
 # legacy_nimble = TRUE means stricter use of original nimble behavior in some cases.
 # In nimble2, these are found by isLegacyNimble().
-nimbleOptionsHeldByNimbleModel <- c("legacy_nimble")
+nimbleOptionsHeldByNimbleModel <- names(nimbleModel::nimbleModelOptions())
 
 isLegacyNimble <- function() isTRUE(getNimbleOption("legacy_nimble"))
 
+#' @export
 setNimbleOption <- function(name, value) {
   if (name %in% nimbleOptionsHeldByNimbleModel) {
     nimbleModel::setNimbleModelOption(name, value)

@@ -264,7 +264,7 @@ newNimbleList_LAT <- function(code, symTab, auxEnv, info) {
   lambdaDecl <- nCompiler:::nParse(as.name(paste0("[&]()")))
   nCompiler:::setArg(lambdaCode, 1, lambdaDecl)
 
-  tempName <- as.name(nimble2:::intermediateLabelMaker())
+  tempName <- as.name(intermediateLabelMaker())
   # Set the body to create the new object, using the
   # . construct_new_nClass() piece from above
   lambdaBody <- nCompiler:::nParse(substitute(
@@ -368,8 +368,7 @@ nimble_nCompiler_opDefs <- list(
   MethodCall = list(labelAbstractTypes = list(handler = MethodCall_LAT))
 )
 
-#' @importFrom nCompiler registerOpDef deregisterOpDef
-#' @importFrom nimbleModel modelValues modelValuesConf
+#' @importFrom nimbleModel modelValues modelValuesConf multiCopier_nClass multiCopierMV_nClass
 #' @export
 compileNimble <- function(..., project, dirName = NULL, projectName = "",
                           control = list(),
@@ -438,17 +437,15 @@ compileNimble <- function(..., project, dirName = NULL, projectName = "",
     if (isLegacyNimble()) {
       models_projects <- nimbleProject_registry_lookup_models(units)
       if (length(models_projects) > 1) {
-        stop(paste0(
+        stop(
           "With nimbleOptions(legacy_nimble = TRUE), models already compiled are shared, but models provided for compilation,",
-          " or used in their setup code, were compiled in different nimbleProjects, so they can't be compiled together."
-        ), call. = FALSE)
+          " or used in their setup code, were compiled in different nimbleProjects, so they can't be compiled together.",
+          call. = FALSE
+        )
       }
       if (length(models_projects) == 1) {
         if (!is.null(project) && !identical(project, models_projects[[1]])) {
-          messageIfVerbose(paste0(
-            "  [Note] Because nimbleOptions(legacy_nimble = TRUE), compiling in the project where models provided\n",
-            "         (or used in setup code) were already compiled, instead of the project argument."
-          ))
+          nMessage("Because nimbleOptions(legacy_nimble = TRUE), compiling in the project where models provided (or used in setup code) were already compiled, instead of the project argument.", level = INFO)
         }
         project <- models_projects[[1]]
       }
@@ -468,10 +465,10 @@ compileNimble <- function(..., project, dirName = NULL, projectName = "",
   }
 
   if (!showCompilerOutput) {
-    messageIfVerbose("Compiling via nCompiler\n  [Note] This may take a minute.\n  [Note] Use 'showCompilerOutput = TRUE' to see C++ compilation details.")
+    nMessage("Compiling via nCompiler. This may take a minute. Use `showCompilerOutput = TRUE` to see C++ compilation details.", level = INFO)
   }
   if (showCompilerOutput) {
-    messageIfVerbose("Compiling via nCompiler\n  [Note] This may take a minute.\n  [Note] On some systems there may be some compiler warnings that can be safely ignored.")
+    nMessage("Compiling via nCompiler. This may take a minute. On some systems there may be some compiler warnings that can be safely ignored.", level = INFO)
   }
 
   #
@@ -624,6 +621,7 @@ getNimbleTypes <- function(units) {
 # or any object compiled in one: a model, nimbleFunction instance, modelValues
 # or nimbleList object, or a compiled counterpart of one of these.
 # For an uncompiled object, this is the project that most recently compiled it.
+#' @export
 getNimbleProject <- function(project, stopOnNull = FALSE) {
   if (inherits(project, "nimbleProjectClass")) {
     return(project)

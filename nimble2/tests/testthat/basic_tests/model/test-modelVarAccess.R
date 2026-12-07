@@ -1,5 +1,3 @@
-# library(nimble2)
-
 nimbleOptions(enableDerivs = FALSE)
 
 nCompiler::nOptions(pause_after_writing_files = FALSE)
@@ -25,7 +23,7 @@ test_that("model[[node]] when node is a (possibly indexed) scalar works", {
   )
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
 
   foo <- nimbleFunction(
@@ -57,7 +55,6 @@ test_that("model[[node]] when node is a (possibly indexed) scalar works", {
   gc()
 })
 
-# library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 nCompiler::nOptions(pause_after_writing_files = FALSE)
 BROWSE_COMPILE_NIMBLE <- FALSE
@@ -83,7 +80,7 @@ test_that("model[[node]] when node is non-scalar", {
   )
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
 
   foo <- nimbleFunction(
@@ -140,7 +137,6 @@ test_that("model[[node]] when node is non-scalar", {
   gc()
 })
 
-# library(nimble2)
 nimbleOptions(enableDerivs = FALSE)
 nCompiler::nOptions(pause_after_writing_files = FALSE)
 BROWSE_COMPILE_NIMBLE <- FALSE
@@ -166,7 +162,7 @@ test_that("model[[node]] works when node is non-scalar", {
   )
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
 
   foo <- nimbleFunction(
@@ -533,7 +529,7 @@ if (RUN_FAILING_TESTS) {
       mu ~ dnorm(0, 1)
       for (i in 1:3) y[i] ~ dnorm(mu, 1)
     })
-    m <- nimbleModel::nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
+    m <- nimbleModel(code, inits = list(mu = 0.5), data = list(y = 1:3), returnClass = TRUE)$new()
     fooS <- nimbleFunction(
       setup = function(m_, node) {},
       run = function() {

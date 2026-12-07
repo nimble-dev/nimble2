@@ -1,6 +1,3 @@
-library(testthat)
-library(nimble2)
-
 nimbleOptions(enableDerivs = FALSE)
 nCompiler::nOptions(pause_after_writing_files = FALSE)
 
@@ -28,15 +25,15 @@ test_that("basic nimCopy works", {
   )
   data <- list(y = rnorm(5))
 
-  mclass <- nimbleModel::nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
+  mclass <- nimbleModel(code, inits = inits, data = data, returnClass = TRUE)
   m <- mclass$new()
 
-  ## test <- nimbleModel:::modelValues(m)
+  ## test <- :modelValues(m)
   ## obj <- test$new()
 
   nf <- nimbleFunction(
     setup = function(model, nodes) {
-      mvClass <- nimbleModel:::modelValues(model)
+      mvClass <- modelValues(model)
       mv <- mvClass$new()
       mv$resize(2)
     },
@@ -69,7 +66,7 @@ test_that("basic nimCopy works", {
   z_expected[2:4, 1:3] <- matrix(1:25, nrow = 5)[2:4, 1:3]
   expect_equal(comp$nf1$mv["z", 1], z_expected)
   expect_equal(
-    nCompiler:::value(comp$nf1$mv, "z") |> as.list(),
+    nCompiler::value(comp$nf1$mv, "z") |> as.list(),
     list(z_expected, matrix(0, nrow = 5, ncol = 5))
   )
   comp$nf1 <- comp$m <- NULL
@@ -87,7 +84,7 @@ test_that("nimCopy with nodesTo, logProb, logProbOnly and missing nodes matches 
     w <- mu + 1
   })
   make_model <- function() {
-    m <- nimbleModel::nimbleModel(code,
+    m <- nimbleModel(code,
       data = list(y = matrix(1:12, 3)),
       inits = list(mu = 0.2, x = 1:3), returnClass = TRUE
     )$new()
@@ -96,7 +93,7 @@ test_that("nimCopy with nodesTo, logProb, logProbOnly and missing nodes matches 
   }
   nf <- nimbleFunction(
     setup = function(model, nodes) {
-      mv <- nimbleModel:::modelValues(model)$new()
+      mv <- modelValues(model)$new()
       mv$resize(3)
     },
     methods = list(
