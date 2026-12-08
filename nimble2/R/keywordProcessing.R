@@ -528,7 +528,7 @@ simulate_keywordInfo <- keywordInfoClass(
     if (!isCodeArgBlank(code, "nodeFxnVector")) {
       return(substitute(simulate(nodeFxnVector = NODEFXNVECTOR), list(NODEFXNVECTOR = code$nodeFxnVector)))
     }
-    errorContext <- deparse(code)
+    errorContext <- deparse1(code)
 
     nodeFunVec_ArgList <- list(
       model = code$model, nodes = code$nodes,
@@ -561,7 +561,15 @@ simulate_keywordInfo <- keywordInfoClass(
       if (length(nodeFunVec_ArgList$nodes) != 3) stop(paste0("Problem with ", deparse(code), ". If you need to index on the nodes argument there should be only one index."))
       nodesIndexExpr <- nodeFunVec_ArgList$nodes[[3]]
       nodeFunVec_ArgList$nodes <- nodeFunVec_ArgList$nodes[[2]]
-      nodeFunVec_ArgList$sortUnique <- FALSE # If includeData = FALSE, this can trigger error from nodeFunctionVector if nodes does contain data
+      nodeFunVec_ArgList$sortUnique <- FALSE
+      # With indexed nodes, i refers to positions in nodes itself, so includeData can't
+      # change which nodes are used: it is ignored, and data nodes in nodes are simulated.
+      # The instrList is the same as for calculate(model, nodes[i]).
+      # Unless includeData is a literal TRUE, setup code warns if nodes includes data nodes.
+      if (!isTRUE(nodeFunVec_ArgList$includeData)) {
+        addNecessarySetupAndInitCode(simulateIndexedDataCheck_SetupTemplate, nodeFunVec_ArgList, nfProc)
+      }
+      nodeFunVec_ArgList$includeData <- TRUE
     }
 
     nodeFunName <- nodeInstrList_SetupTemplate$makeSetupNames(nodeFunVec_ArgList)[1]
@@ -2020,6 +2028,65 @@ allNodesInstrList_SetupTemplate <- setupCodeTemplate(
     )
   }
 )
+
+simulateIndexedDataCheck_SetupTemplate <- setupCodeTemplate(
+  # For simulate(model, nodes[i], includeData = FALSE) (or with includeData not a literal TRUE),
+  # which uses the same instrList as calculate(model, nodes[i]), ignoring includeData.
+  # This adds setup code that warns if nodes includes data nodes (see warnSimulateIndexedData).
+  # No setup output (C++ field) is made.
+  makeID = function(argList, ...) {
+    Rname2CppName(paste(deparse(argList$model),
+      deparse(argList$nodes),
+      "simulateIndexed_incDat",
+      deparse(argList$includeData),
+      "dataChecked",
+      sep = "_"
+    ))
+  },
+  setupCodeTemplate = quote(
+    nimble2:::warnSimulateIndexedData(
+      model = MODEL,
+      nodes = NODES,
+      includeData = INCLUDEDATA,
+      errorContext = ERRORCONTEXT
+    )
+  ),
+  makeSetupCodeSubList = function(setupNames, argList, ...) {
+    list(
+      MODEL = argList$model,
+      NODES = argList$nodes,
+      INCLUDEDATA = argList$includeData,
+      ERRORCONTEXT = argList$errorContext
+    )
+  }
+)
+
+# Run in setup code for simulate(model, nodes[i], includeData = ...).
+# includeData is ignored for indexed nodes, so warn if it is FALSE and nodes includes
+# data nodes (a node is data if any of its elements is data; see model$isData).
+warnSimulateIndexedData <- function(model, nodes, includeData, errorContext = "") {
+  # includeData is evaluated here, in setup code. It fails if it uses a variable only known
+  # when the method is run, such as one of its arguments.
+  includeData <- tryCatch(includeData, error = function(e) {
+    stop("In ", errorContext, ", includeData could not be evaluated in setup code (",
+      conditionMessage(e), "). It must be evaluated in setup code and cannot be changed ",
+      "in run code.",
+      call. = FALSE
+    )
+  })
+  if (!(is.logical(includeData) && length(includeData) == 1 && !is.na(includeData))) {
+    stop("In ", errorContext, ", includeData must be TRUE or FALSE.", call. = FALSE)
+  }
+  if (!includeData && any(unlist(model$isData(nodes)))) {
+    warning(
+      "In ", errorContext, ", nodes includes data nodes. ",
+      "With indexed nodes (e.g. nodes[i]), includeData = FALSE is ignored. ",
+      "Use includeData = TRUE to avoid this warning.",
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
+}
 
 valuesNodeCheck_SetupTemplate <- setupCodeTemplate(
   # For values(model, nodes[i], mode = "node"), which uses the same instrList as
