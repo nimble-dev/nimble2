@@ -2078,11 +2078,11 @@ warnSimulateIndexedData <- function(model, nodes, includeData, errorContext = ""
     stop("In ", errorContext, ", includeData must be TRUE or FALSE.", call. = FALSE)
   }
   if (!includeData && any(unlist(model$isData(nodes)))) {
-    warning(
+    nMessage(
       "In ", errorContext, ", nodes includes data nodes. ",
       "With indexed nodes (e.g. nodes[i]), includeData = FALSE is ignored. ",
       "Use includeData = TRUE to avoid this warning.",
-      call. = FALSE
+      level = WARN
     )
   }
   invisible(NULL)

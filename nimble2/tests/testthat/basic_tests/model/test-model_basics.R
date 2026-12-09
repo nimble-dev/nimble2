@@ -429,7 +429,7 @@ test_that("model$simulate(nodes[i]) ignores includeData = FALSE and warns if nod
     check = FALSE
   )
   nf1 <- nf(m, nodes)
-  expect_warning(
+  expect_output(
     comp <- compileNimble(m, nf1),
     "includeData = FALSE is ignored"
   )
