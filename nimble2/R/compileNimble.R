@@ -303,6 +303,7 @@ nimble_nCompiler_opDefs <- list(
   nimInteger = list(simpleTransformations = list(handler = "replaceAndNormalize", replacement = "nInteger")),
   nimLogical = list(simpleTransformations = list(handler = "replaceAndNormalize", replacement = "nLogical")),
   nimMatrix = list(simpleTransformations = list(handler = "replaceAndNormalize", replacement = "nMatrix")),
+  nimArray = list(simpleTransformations = list(handler = "replaceAndNormalize", replacement = "nArray")),
   nimC = list(simpleTransformations = list(handler = "replaceAndNormalize", replacement = "nC")),
   nimRep = list(simpleTransformations = list(handler = "replaceAndNormalize", replacement = "nRep")),
   nimSeq = list(simpleTransformations = list(handler = "replaceAndNormalize", replacement = "nSeq")),
