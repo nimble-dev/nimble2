@@ -396,3 +396,89 @@ test_that("model$calculate(), calculateDiff(), getLogProb() and simulate() with 
   rm(nf1)
   gc()
 })
+
+test_that("model$simulate(nodes[i]) ignores includeData = FALSE and warns if nodes includes data (compiled mode only)", {
+  code <- quote({
+    mu ~ dnorm(0, 1)
+    for (i in 1:5) y[i] ~ dnorm(mu, 1)
+    for (i in 1:3) {
+      for (j in 1:2) z[i, j] ~ dnorm(mu, 1)
+    }
+  })
+  data <- list(y = c(NA, NA, 3, NA, 5), z = matrix(1:6, 3, 2))
+  inits <- list(mu = 0.5, y = c(1, 2, NA, 4, NA))
+  m <- nimbleModel::nimbleModel(code, data = data, inits = inits)
+  nodes <- c("mu", "y", "z")
+  nf <- nimbleFunction(
+    setup = function(model, nodes) {
+      incD <- TRUE
+    },
+    methods = list(
+      # includeData is FALSE by default, so this gives a warning in setup.
+      simOne = function(i = integer()) {
+        model$simulate(nodes[i])
+      },
+      simOneData = function(i = integer()) {
+        model$simulate(nodes[i], includeData = TRUE)
+      },
+      # includeData from a setup variable.
+      simOneSetupArg = function(i = integer()) {
+        model$simulate(nodes[i], includeData = incD)
+      }
+    ),
+    check = FALSE
+  )
+  nf1 <- nf(m, nodes)
+  expect_output(
+    comp <- compileNimble(m, nf1),
+    "includeData = FALSE is ignored"
+  )
+  cm <- comp$m
+  cnf <- comp$nf1
+
+  # All three methods use the same instrList as calculate(nodes[i]), with data included,
+  # so step i simulates the same node in each, whether or not it is data.
+  state <- list(mu = 0.5, y = c(1, 2, 3, 4, 5), z = matrix(as.numeric(1:6), 3, 2))
+  set_state <- function() for (v in names(state)) cm[[v]] <- state[[v]]
+  changed_by <- function(sim) {
+    set_state()
+    sim()
+    after <- unlist(lapply(names(state), \(v) cm[[v]]))
+    names(which(after != unlist(state)))
+  }
+  nSteps <- 1 + 5 + 6
+  simulated <- character()
+  for (step in seq_len(nSteps)) {
+    ch <- changed_by(\() cnf$simOne(step))
+    expect_length(ch, 1)
+    expect_identical(changed_by(\() cnf$simOneData(step)), ch)
+    expect_identical(changed_by(\() cnf$simOneSetupArg(step)), ch)
+    simulated <- c(simulated, ch)
+  }
+  # Every node, including the data nodes y[3], y[5] and z, was simulated once.
+  expect_setequal(simulated, names(unlist(state)))
+  expect_length(unique(simulated), nSteps)
+  comp$nf1 <- NULL
+  rm(nf1, comp, cnf)
+  gc()
+})
+
+test_that("simulate(nodes[i]) gives an error if includeData is only known at run time", {
+  code <- quote({
+    mu ~ dnorm(0, 1)
+    for (i in 1:3) y[i] ~ dnorm(mu, 1)
+  })
+  m <- nimbleModel::nimbleModel(code, data = list(y = c(1, 2, 3)), inits = list(mu = 0))
+  nodes <- c("mu", "y")
+  nfArg <- nimbleFunction(
+    setup = function(model, nodes) {},
+    run = function(i = integer(), incData = logical()) {
+      model$simulate(nodes[i], includeData = incData)
+    },
+    check = FALSE
+  )
+  expect_error(
+    compileNimble(m, nfArg(m, nodes)),
+    "includeData could not be evaluated in setup code.*incData"
+  )
+})
